@@ -1,0 +1,27 @@
+# ADD LIBRARIES =======================================================================================
+add_library(gui STATIC Animation.cpp
+        Button.cpp
+        Camera.cpp
+        ConcreteFactory.cpp
+        Game.cpp
+        Hud.cpp
+        LevelInput.cpp
+        StateManager.cpp
+        TextureAtlas.cpp
+        states/ErrorState.cpp
+        states/GameEndState.cpp
+        states/LevelClearedState.cpp
+        states/LevelState.cpp
+        states/MenuState.cpp
+        states/PausedState.cpp
+        views/EntityView.cpp
+        views/LawnMowerView.cpp
+        views/PlantView.cpp
+        views/ProjectileView.cpp
+        views/SunView.cpp
+        views/ZombieView.cpp)
+
+# ADD EXECUTABLES ====================================================================================
+add_executable(game main.cpp)
+target_link_libraries(gui PUBLIC logic SFML::Graphics)
+target_link_libraries(game PRIVATE gui)
