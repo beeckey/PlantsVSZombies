@@ -21,11 +21,11 @@ if(BUILD_GUI)
     FetchContent_Declare(SFML
         GIT_REPOSITORY https://github.com/SFML/SFML.git
         GIT_TAG 3.0.2
-        # Download alleen die ene versie, niet de hele git-geschiedenis (sneller)
+        # Only download this one version, not the whole git history (faster)
         GIT_SHALLOW ON
-        # Bouw enkel de delen van SFML die je echt gebruikt
+        # Only build the parts of SFML that are actually used
         EXCLUDE_FROM_ALL
-        # Behandel SFML-headers als systeemheaders: geen warnings uit SFML-code
+        # Treat SFML headers as system headers: no warnings from SFML code
         SYSTEM)
     # disable sfml build network
     set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)

@@ -1,4 +1,4 @@
-# ADD LIBRARIES =======================================================================================
+# ADD LIBRARY =========================================================================================
 add_library(logic STATIC commands/CollectSunCommand.cpp
         commands/PlantCommand.cpp
         commands/ShovelCommand.cpp
@@ -34,5 +34,5 @@ add_library(logic STATIC commands/CollectSunCommand.cpp
         world/WaveSpawner.cpp
         world/World.cpp)
 
-# INCLUDE NAAR ROOT =================================================================================
+# INCLUDE TO ROOT ===================================================================================
 target_include_directories(logic PUBLIC ${PROJECT_SOURCE_DIR})

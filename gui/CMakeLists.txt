@@ -1,4 +1,4 @@
-# ADD LIBRARIES =======================================================================================
+# ADD LIBRARY =========================================================================================
 add_library(gui STATIC Animation.cpp
         Button.cpp
         Camera.cpp
@@ -21,7 +21,8 @@ add_library(gui STATIC Animation.cpp
         views/SunView.cpp
         views/ZombieView.cpp)
 
-# ADD EXECUTABLES ====================================================================================
+# ADD EXECUTABLE =====================================================================================
 add_executable(game main.cpp)
+# LINK LIBRARIES =====================================================================================
 target_link_libraries(gui PUBLIC logic SFML::Graphics)
 target_link_libraries(game PRIVATE gui)
