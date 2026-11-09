@@ -1,0 +1,26 @@
+# Name shown in the Actions tab on GitHub
+name: CI
+
+# WHEN: on every push and every pull request
+on: [push, pull_request]
+
+jobs:
+  # Builds the headless version and runs the tests
+  build-headless:
+    # WHICH MACHINE: required by the assignment
+    runs-on: ubuntu-24.04
+    steps:
+      # Download the repository onto the machine
+      - uses: actions/checkout@v4
+
+      # Configure without SFML
+      - name: Configure
+        run: cmake -B build -DBUILD_GUI=OFF
+
+      # Compile everything
+      - name: Build
+        run: cmake --build build
+
+      # Run all tests registered with add_test
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
