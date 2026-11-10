@@ -9,3 +9,19 @@ add_test(NAME rect COMMAND pvz_test_rect)
 add_executable(pvz_test_entitymodel TestEntityModel.cpp)
 target_link_libraries(pvz_test_entitymodel PRIVATE headless)
 add_test(NAME entitymodel COMMAND pvz_test_entitymodel)
+
+# TYPES TESTS ==========================================================================================
+add_executable(pvz_test_types TestTypes.cpp)
+target_link_libraries(pvz_test_types PRIVATE headless)
+add_test(NAME types COMMAND pvz_test_types)
+
+# ZOMBIE TESTS =========================================================================================
+add_executable(pvz_test_zombie TestZombie.cpp)
+target_link_libraries(pvz_test_zombie PRIVATE headless)
+add_test(NAME zombie COMMAND pvz_test_zombie)
+
+# CONFIGLOADER TESTS ===================================================================================
+add_executable(pvz_test_configloader TestConfigLoader.cpp)
+target_link_libraries(pvz_test_configloader PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME configloader COMMAND pvz_test_configloader WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})

@@ -30,6 +30,8 @@ Het oorspronkelijke draw.io-diagram staat in `class-diagram-v1.drawio`.
 - **Tekenvolgorde:** rij per rij, en per rij maaier, planten, zombies, erwten. Daarom geeft `EntityView` zijn rij en laag door.
 - **Namen:** de omzetting tussen enum en identifier staat in één tabel in `Types.h`.
 - **Willekeur:** visuele effecten gebruiken een eigen generator, nooit `Random`.
+- **Eenheden:** `ConfigLoader` rekent de config (cellen per seconde, seconden) bij het inlezen om naar wereldeenheden per tick en ticks. `ZombieStats` en de modellen kennen alleen die omgerekende waarden.
+- **Beloning:** `reward` staat in `ZombieStats`, niet in `Zombie`: de score zoekt de beloning op per `ZombieType`.
 
 ## 1. Modellen
 
@@ -85,15 +87,19 @@ classDiagram
         #lane : int
         #health, armour : int
         #speed : float
+        #biteDamage : int
         #biteInterval : int
         #slowTicksLeft : int
+        #slowFactor : float
         -state : unique_ptr‹ZombieState›
+        +Zombie(Vec2, float width, float height, int lane, const ZombieStats&)
         +takeDamage(int)
         +kill(DeathCause)
         +applySlow(float factor, int ticks)
         +update(WorldContext&)
         +onReachPlant()
         +getBiteDamage() int
+        +getLane() int
         #onArmourLost()
     }
     class ZombieState {
@@ -336,6 +342,15 @@ classDiagram
         +zombies : map‹ZombieType, ZombieStats›
         +score : ScoreRules
     }
+    class ZombieStats {
+        <<struct>>
+        +health : int
+        +armour : int
+        +speed : float
+        +biteDamage : int
+        +biteInterval : int
+        +reward : int
+    }
     class LevelConfig {
         <<struct>>
         +startingSun : int
@@ -361,6 +376,7 @@ classDiagram
 
     Observer <|.. Score
     ConfigLoader ..> Stats : creates
+    Stats *-- ZombieStats
     ConfigLoader ..> LevelConfig : creates
     ConfigLoader ..> ConfigError : throws
     runtime_error <|-- PvzError

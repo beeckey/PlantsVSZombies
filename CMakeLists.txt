@@ -9,6 +9,14 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 enable_testing()
+
+# JSON PARSER ======================================================================================
+include(FetchContent)
+FetchContent_Declare(json
+        URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
+FetchContent_MakeAvailable(json)
+
+
 add_subdirectory(logic)
 add_subdirectory(headless)
 add_subdirectory(tests)
@@ -16,8 +24,6 @@ add_subdirectory(tests)
 # BUILD GUI =========================================================================================
 option(BUILD_GUI "BUILD GUI ON" ON)
 if(BUILD_GUI)
-    include(FetchContent)
-
     FetchContent_Declare(SFML
         GIT_REPOSITORY https://github.com/SFML/SFML.git
         GIT_TAG 3.0.2

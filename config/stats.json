@@ -1,0 +1,15 @@
+{
+    "zombies": {
+        "Basic": { "health": 270, "speed": 0.2, "bite_damage": 50,
+                   "bite_interval": 0.5, "reward": 100 },
+        "Conehead": { "health": 270, "armour": 370, "speed": 0.2, "bite_damage": 50,
+                      "bite_interval": 0.5, "reward": 200 },
+        "Buckethead": { "health": 270, "armour": 1100, "speed": 0.2, "bite_damage": 50,
+                        "bite_interval": 0.5, "reward": 300 },
+        "PoleVaulting": { "health": 500, "speed": 0.4, "walk_speed": 0.2, "bite_damage": 50,
+                          "bite_interval": 0.5, "reward": 250 },
+        "Newspaper": { "health": 270, "armour": 150, "speed": 0.2, "angry_speed": 0.45,
+                       "bite_damage": 50, "bite_interval": 0.5,
+                       "angry_bite_interval": 0.25, "reward": 250 }
+    }
+}

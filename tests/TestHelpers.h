@@ -19,8 +19,9 @@ inline void check(bool condition, const std::string& name) {
 }
 
 // Compares floats with a small margin, because of rounding errors.
-inline bool almostEqual(float a, float b) {
-    return std::fabs(a - b) < 0.0001f;
+// Very small values (like speeds per tick) need a smaller margin.
+inline bool almostEqual(float a, float b, float margin = 0.0001f) {
+    return std::fabs(a - b) < margin;
 }
 
 // Prints a message if everything passed and returns the exit code for main.

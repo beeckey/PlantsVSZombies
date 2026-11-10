@@ -36,3 +36,4 @@ add_library(logic STATIC commands/CollectSunCommand.cpp
 
 # INCLUDE TO ROOT ===================================================================================
 target_include_directories(logic PUBLIC ${PROJECT_SOURCE_DIR})
+target_link_libraries(logic PRIVATE nlohmann_json::nlohmann_json)

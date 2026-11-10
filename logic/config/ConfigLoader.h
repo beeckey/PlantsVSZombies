@@ -1,10 +1,15 @@
 #ifndef PVZ_LOGIC_CONFIG_CONFIGLOADER_H
 #define PVZ_LOGIC_CONFIG_CONFIGLOADER_H
+#include "logic/config/Stats.h"
+#include <string_view>
 
 namespace logic {
 
-/// Zie class diagram 3.
+
 class ConfigLoader {
+public:
+    static Stats loadStats(std::string_view path);
+
 };
 
 } // namespace logic

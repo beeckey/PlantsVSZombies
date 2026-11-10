@@ -8,7 +8,17 @@
   - feedback on the design, and the class diagrams based on it;
   - explaining CMake (libraries, executables, linking, include paths) and reviewing my CMake files;
   - writing the GitHub Actions workflow (`.github/workflows/ci.yml`);
-  - updating and translating the comments in the CMake files.
+  - updating and translating the comments in the CMake files;
+  - explaining the coordinate system, virtual functions, hitboxes, the unit conversions, nlohmann/json and `ConfigLoader`, and reviewing my code;
+  - writing the function declarations and empty bodies of `EntityModel` and `Zombie` (I wrote the implementations);
+  - fixing `Rect::intersects`;
+  - writing the tests (`tests/TestHelpers.h`, `tests/TestRect.cpp`, `tests/TestEntityModel.cpp`) and `tests/CMakeLists.txt`;
+  - adding the section comments in `logic/core/Types.h`;
+  - copying the zombie stats from appendix A.1 of the assignment into `config/stats.json`.
+
+## Libraries
+- Lohmann, N. JSON for Modern C++ (nlohmann/json), version 3.12.0. GitHub. https://github.com/nlohmann/json. Used to read the configuration files; fetched through CMake (FetchContent).
+- SFML (Simple and Fast Multimedia Library), version 3.0.2. https://www.sfml-dev.org/. Used for the graphical game; fetched through CMake (FetchContent).
 
 ## URL
 - Cmake-buildsystem(7) — CMake 4.0.0 documentation. (2025). Cmake.Org. https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html
