@@ -15,8 +15,34 @@ namespace logic {
     };
 
 
+    // Every plant uses only the fields it needs; the others stay 0.
+    // Times are in ticks (converted by ConfigLoader).
+    struct PlantStats {
+        // all plants
+        int cost = 0;
+        int cooldown = 0;
+        int health = 0;
+        // Sunflower
+        int firstSun = 0;
+        int sunInterval = 0;
+        // Peashooter, SnowPea
+        int damage = 0;
+        int fireInterval = 0;
+        // SnowPea
+        float slowFactor = 1.0f;
+        int slowDuration = 0;
+        // PotatoMine
+        int armTime = 0;
+        // CherryBomb
+        int fuseTime = 0;
+        // Torchwood
+        float damageMultiplier = 1.0f;
+    };
+
+
     struct Stats {
         std::map<ZombieType, ZombieStats> zombies;
+        std::map<PlantType, PlantStats> plants;
 
     };
 } // namespace logic

@@ -10,6 +10,7 @@ namespace logic {
     // ENUMS ============================================================================================
     enum class DeathCause {Plant, Explosion, LawnMower};
     enum class ZombieType {Basic, Conehead, Buckethead, PoleVaulting, Newspaper};
+    enum class PlantType {Sunflower, Peashooter, SnowPea, WallNut, PotatoMine, CherryBomb, Torchwood};
 
     // ZOMBIE NAMES (ZombieType <-> identifier) =========================================================
     struct ZombieName {
@@ -43,6 +44,40 @@ namespace logic {
         return "";
     }
 
+    // PLANT NAMES (PlantType <-> identifier) ==========================================================
+    struct PlantName {
+        PlantType type;
+        std::string_view name;
+    };
+
+    inline constexpr std::array<PlantName, 7> plantNames{{
+    {PlantType::Sunflower, "Sunflower"},
+    {PlantType::Peashooter, "Peashooter"},
+    {PlantType::SnowPea, "SnowPea"},
+    {PlantType::WallNut, "WallNut"},
+    {PlantType::PotatoMine, "PotatoMine"},
+    {PlantType::CherryBomb, "CherryBomb"},
+    {PlantType::Torchwood, "Torchwood"},
+        }};
+
+    inline std::optional<PlantType> plantTypeFromName(std::string_view name) {
+        for (const PlantName& entry : plantNames) {
+            if (entry.name == name) {
+                return entry.type;
+            }
+        }
+        return std::nullopt;
+    }
+
+    inline std::string_view plantName(PlantType type) {
+        for (const PlantName& entry : plantNames) {
+            if (entry.type == type) {
+                return entry.name;
+            }
+        }
+        return "";
+    }
+
     // GRID AND TIME CONSTANTS ==========================================================================
     inline constexpr int TICKS_PER_SECOND = 60;
     inline constexpr int COLUMNS = 9;
@@ -63,6 +98,14 @@ namespace logic {
     struct Vec2 {
         float x = 0.0f;
         float y = 0.0f;
+    };
+
+    // One cell of the lawn: row 0 is the top lane, column 0 the leftmost column.
+    struct Cell {
+        int row = 0;
+        int column = 0;
+
+        bool operator==(const Cell& other) const = default;
     };
 
     struct Rect {

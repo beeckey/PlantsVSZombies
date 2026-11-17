@@ -3,6 +3,8 @@
 
 #include <optional>
 
+using logic::Cell;
+using logic::PlantType;
 using logic::ZombieType;
 using tests::almostEqual;
 using tests::check;
@@ -32,6 +34,40 @@ void testZombieNameRoundTrip() {
         check(logic::zombieTypeFromName(logic::zombieName(entry.type)) == entry.type,
               "name and back: " + std::string(entry.name));
     }
+}
+
+void testPlantTypeFromName() {
+    check(logic::plantTypeFromName("Sunflower") == PlantType::Sunflower, "name Sunflower");
+    check(logic::plantTypeFromName("Peashooter") == PlantType::Peashooter, "name Peashooter");
+    check(logic::plantTypeFromName("SnowPea") == PlantType::SnowPea, "name SnowPea");
+    check(logic::plantTypeFromName("WallNut") == PlantType::WallNut, "name WallNut");
+    check(logic::plantTypeFromName("PotatoMine") == PlantType::PotatoMine, "name PotatoMine");
+    check(logic::plantTypeFromName("CherryBomb") == PlantType::CherryBomb, "name CherryBomb");
+    check(logic::plantTypeFromName("Torchwood") == PlantType::Torchwood, "name Torchwood");
+}
+
+void testUnknownPlantNames() {
+    check(!logic::plantTypeFromName("Wallnut").has_value(), "plant: wrong capital letter");
+    check(!logic::plantTypeFromName("Repeater").has_value(), "plant: not in the game");
+    check(!logic::plantTypeFromName("").has_value(), "plant: empty name");
+    // A zombie name is not a plant name.
+    check(!logic::plantTypeFromName("Basic").has_value(), "plant: zombie name");
+}
+
+void testPlantNameRoundTrip() {
+    for (const logic::PlantName& entry : logic::plantNames) {
+        check(logic::plantName(entry.type) == entry.name, "plant type to name: " + std::string(entry.name));
+        check(logic::plantTypeFromName(logic::plantName(entry.type)) == entry.type,
+              "plant name and back: " + std::string(entry.name));
+    }
+}
+
+// Two cells are equal only when row and column are both equal.
+void testCellEquality() {
+    check(Cell{2, 3} == Cell{2, 3}, "same cell");
+    check(!(Cell{2, 3} == Cell{3, 2}), "row and column swapped");
+    check(!(Cell{2, 3} == Cell{2, 4}), "other column");
+    check(Cell{} == Cell{0, 0}, "default cell is 0, 0");
 }
 
 void testGridConstants() {
@@ -68,6 +104,10 @@ int main() {
     testZombieTypeFromName();
     testUnknownNames();
     testZombieNameRoundTrip();
+    testPlantTypeFromName();
+    testUnknownPlantNames();
+    testPlantNameRoundTrip();
+    testCellEquality();
     testGridConstants();
     testSpeedConversion();
     testSecondsToTicks();

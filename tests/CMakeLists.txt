@@ -20,6 +20,11 @@ add_executable(pvz_test_zombie TestZombie.cpp)
 target_link_libraries(pvz_test_zombie PRIVATE headless)
 add_test(NAME zombie COMMAND pvz_test_zombie)
 
+# PLANT TESTS ==========================================================================================
+add_executable(pvz_test_plant TestPlant.cpp)
+target_link_libraries(pvz_test_plant PRIVATE headless)
+add_test(NAME plant COMMAND pvz_test_plant)
+
 # CONFIGLOADER TESTS ===================================================================================
 add_executable(pvz_test_configloader TestConfigLoader.cpp)
 target_link_libraries(pvz_test_configloader PRIVATE headless)

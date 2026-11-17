@@ -8,6 +8,7 @@
 #include <string>
 
 using logic::ConfigLoader;
+using logic::PlantType;
 using logic::Stats;
 using logic::ZombieType;
 using tests::almostEqual;
@@ -32,6 +33,10 @@ bool loadingFails(const std::string& path) {
     }
     return false;
 }
+
+// A valid zombies section, so the plant tests only fail because of the plants.
+const std::string validZombies = R"("zombies": {
+    "Basic": { "health": 270, "speed": 0.2, "bite_damage": 50, "bite_interval": 0.5, "reward": 100 } })";
 
 // The real config/stats.json; ctest runs this test from the project root.
 void testRealStatsFile() {
@@ -59,6 +64,46 @@ void testRealStatsFile() {
     check(stats.zombies.at(ZombieType::Buckethead).armour == 1100, "Buckethead armour");
     check(stats.zombies.at(ZombieType::Newspaper).armour == 150, "Newspaper armour");
     check(stats.zombies.at(ZombieType::PoleVaulting).health == 500, "PoleVaulting health");
+}
+
+// The plants of the real config/stats.json, with the times converted to ticks.
+void testRealPlants() {
+    Stats stats;
+    try {
+        stats = ConfigLoader::loadStats("config/stats.json");
+    } catch (const std::exception& error) {
+        check(false, std::string("loading config/stats.json: ") + error.what());
+        return;
+    }
+
+    check(stats.plants.size() == 7, "7 plants");
+
+    // Fields every plant has: 7.5 s cooldown = 450 ticks.
+    const logic::PlantStats& peashooter = stats.plants.at(PlantType::Peashooter);
+    check(peashooter.cost == 100, "Peashooter cost");
+    check(peashooter.cooldown == 450, "Peashooter cooldown converted to ticks");
+    check(peashooter.health == 300, "Peashooter health");
+    check(peashooter.damage == 20, "Peashooter damage");
+    check(peashooter.fireInterval == 90, "Peashooter fire interval: 1.5 s = 90 ticks");
+
+    const logic::PlantStats& sunflower = stats.plants.at(PlantType::Sunflower);
+    check(sunflower.firstSun == 420, "Sunflower first sun: 7 s = 420 ticks");
+    check(sunflower.sunInterval == 1440, "Sunflower sun interval: 24 s = 1440 ticks");
+
+    const logic::PlantStats& snowPea = stats.plants.at(PlantType::SnowPea);
+    check(almostEqual(snowPea.slowFactor, 0.5f), "SnowPea slow factor not converted");
+    check(snowPea.slowDuration == 600, "SnowPea slow duration: 10 s = 600 ticks");
+    check(snowPea.fireInterval == 90, "SnowPea fire interval");
+
+    check(stats.plants.at(PlantType::WallNut).health == 4000, "WallNut health");
+    check(stats.plants.at(PlantType::WallNut).cooldown == 1800, "WallNut cooldown: 30 s = 1800 ticks");
+    check(stats.plants.at(PlantType::PotatoMine).armTime == 900, "PotatoMine arm time: 15 s = 900 ticks");
+    check(stats.plants.at(PlantType::CherryBomb).fuseTime == 72, "CherryBomb fuse time: 1.2 s = 72 ticks");
+    check(almostEqual(stats.plants.at(PlantType::Torchwood).damageMultiplier, 2.0f), "Torchwood multiplier");
+
+    // A plant only gets its own fields; the others keep their default.
+    check(stats.plants.at(PlantType::WallNut).damage == 0, "WallNut has no damage");
+    check(peashooter.armTime == 0, "Peashooter has no arm time");
 }
 
 void testMissingFile() {
@@ -93,15 +138,52 @@ void testMissingZombiesSection() {
     check(loadingFails(path), "no zombies section");
 }
 
+void testUnknownPlant() {
+    const std::string path = writeTempFile("pvz_unknown_plant.json", "{ " + validZombies + R"(, "plants": {
+        "Repeater": { "cost": 200, "cooldown": 7.5, "health": 300 } } })");
+    check(loadingFails(path), "unknown plant name");
+}
+
+// A Sunflower without first_sun: the plant-specific keys are required too.
+void testMissingPlantSpecificKey() {
+    const std::string path = writeTempFile("pvz_missing_first_sun.json", "{ " + validZombies + R"(, "plants": {
+        "Sunflower": { "cost": 50, "cooldown": 7.5, "health": 300, "sun_interval": 24.0 } } })");
+    check(loadingFails(path), "Sunflower without first_sun");
+}
+
+void testMissingPlantCost() {
+    const std::string path = writeTempFile("pvz_missing_cost.json", "{ " + validZombies + R"(, "plants": {
+        "WallNut": { "cooldown": 30.0, "health": 4000 } } })");
+    check(loadingFails(path), "WallNut without cost");
+}
+
+void testMissingPlantsSection() {
+    const std::string path = writeTempFile("pvz_no_plants.json", "{ " + validZombies + " }");
+    check(loadingFails(path), "no plants section");
+}
+
+// Sanity check for the helper: a file with valid zombies and a valid plant loads.
+void testValidSmallFile() {
+    const std::string path = writeTempFile("pvz_valid_small.json", "{ " + validZombies + R"(, "plants": {
+        "WallNut": { "cost": 50, "cooldown": 30.0, "health": 4000 } } })");
+    check(!loadingFails(path), "small valid file loads");
+}
+
 } // namespace
 
 int main() {
     testRealStatsFile();
+    testRealPlants();
     testMissingFile();
     testUnknownZombie();
     testMissingKey();
     testWrongType();
     testInvalidJson();
     testMissingZombiesSection();
+    testUnknownPlant();
+    testMissingPlantSpecificKey();
+    testMissingPlantCost();
+    testMissingPlantsSection();
+    testValidSmallFile();
     return tests::result();
 }

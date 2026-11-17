@@ -1,4 +1,21 @@
 {
+    "sun": { "value": 25, "lifetime": 10.0, "fall_speed": 0.5 },
+    "projectile": { "speed": 5.0 },
+    "lawn_mower": { "speed": 4.0 },
+    "plants": {
+        "Sunflower": { "cost": 50, "cooldown": 7.5, "health": 300,
+                       "first_sun": 7.0, "sun_interval": 24.0 },
+        "Peashooter": { "cost": 100, "cooldown": 7.5, "health": 300,
+                        "damage": 20, "fire_interval": 1.5 },
+        "SnowPea": { "cost": 175, "cooldown": 7.5, "health": 300,
+                     "damage": 20, "fire_interval": 1.5,
+                     "slow_factor": 0.5, "slow_duration": 10.0 },
+        "WallNut": { "cost": 50, "cooldown": 30.0, "health": 4000 },
+        "PotatoMine": { "cost": 25, "cooldown": 30.0, "health": 300, "arm_time": 15.0 },
+        "CherryBomb": { "cost": 150, "cooldown": 50.0, "health": 300, "fuse_time": 1.2 },
+        "Torchwood": { "cost": 175, "cooldown": 7.5, "health": 300,
+                       "damage_multiplier": 2.0 }
+    },
     "zombies": {
         "Basic": { "health": 270, "speed": 0.2, "bite_damage": 50,
                    "bite_interval": 0.5, "reward": 100 },
@@ -11,5 +28,7 @@
         "Newspaper": { "health": 270, "armour": 150, "speed": 0.2, "angry_speed": 0.45,
                        "bite_damage": 50, "bite_interval": 0.5,
                        "angry_bite_interval": 0.25, "reward": 250 }
-    }
+    },
+    "score": { "sun_collected": 5, "lawn_mower_triggered": -500,
+               "level_cleared": 1000, "unused_lawn_mower": 250 }
 }

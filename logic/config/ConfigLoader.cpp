@@ -44,6 +44,55 @@ namespace logic {
             stats.zombies[*type] = zombie;
         }
 
+
+        //step 3: loop through plant shi
+        for (const auto& [name, values] : data.at("plants").items()) {
+            //step 3.1: name to type
+            std::optional<PlantType> type = plantTypeFromName(name);
+            if (!type) {
+                throw std::runtime_error("Unknown plant: " + name);
+            }
+            //step 3.2: make empty PlantStats
+            PlantStats plant;
+
+            //step 3.3: read required fields
+            plant.health = values.at("health").get<int>();
+            plant.cost = values.at("cost").get<int>();
+            plant.cooldown = secondsToTicks(values.at("cooldown").get<float>());
+
+            //step 3.4: plant-specific fields (required for that type)
+            switch (*type) {
+                case PlantType::Sunflower:
+                    plant.firstSun = secondsToTicks(values.at("first_sun").get<float>());
+                    plant.sunInterval = secondsToTicks(values.at("sun_interval").get<float>());
+                    break;
+                case PlantType::Peashooter:
+                    plant.fireInterval = secondsToTicks(values.at("fire_interval").get<float>());
+                    plant.damage = values.at("damage").get<int>();
+                    break;
+                case PlantType::SnowPea:
+                    plant.fireInterval = secondsToTicks(values.at("fire_interval").get<float>());
+                    plant.damage = values.at("damage").get<int>();
+                    plant.slowFactor = values.at("slow_factor").get<float>();
+                    plant.slowDuration = secondsToTicks(values.at("slow_duration").get<float>());
+                    break;
+                case PlantType::PotatoMine:
+                    plant.armTime = secondsToTicks(values.at("arm_time").get<float>());
+                    break;
+                case PlantType::CherryBomb:
+                    plant.fuseTime = secondsToTicks(values.at("fuse_time").get<float>());
+                    break;
+                case PlantType::Torchwood:
+                    plant.damageMultiplier = values.at("damage_multiplier").get<float>();
+                    break;
+                case PlantType::WallNut:
+                    break;   // nothing extra
+            }
+
+            //step 3.5: place in map
+            stats.plants[*type] = plant;
+        }
+
         return stats;
     }
 
