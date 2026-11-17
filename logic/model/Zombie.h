@@ -1,19 +1,26 @@
 #ifndef PVZ_LOGIC_MODEL_ZOMBIE_H
 #define PVZ_LOGIC_MODEL_ZOMBIE_H
 
+#include <memory>
+#include <string_view>
 #include "logic/model/EntityModel.h"
 #include "logic/config/Stats.h"
 
 namespace logic {
 
 class WorldContext;
+class ZombieState;
 
 
 class Zombie : public EntityModel {
 public:
     Zombie(Vec2 position, float width, float height, int lane, const ZombieStats& stats);
+    ~Zombie() override;
 
     void update(WorldContext& context) override;
+
+    void move();
+    [[nodiscard]] std::string_view getStateName() const;
 
     void takeDamage(int damage);
     void kill(DeathCause cause);
@@ -32,6 +39,9 @@ protected:
     float slowFactor = 1.0f;
     int lane = 0;
     int biteInterval = 0; //amount of ticks between 2 bites
+
+private:
+    std::unique_ptr<ZombieState> state;
 };
 
 } // namespace logic

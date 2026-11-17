@@ -10,8 +10,12 @@ namespace tests {
 // Number of checks that failed; main returns this, so ctest fails if it isn't 0.
 inline int failures = 0;
 
+// Total number of checks that ran, to print how many passed.
+inline int checks = 0;
+
 // Checks a condition and prints the test name if it is false.
 inline void check(bool condition, const std::string& name) {
+    ++checks;
     if (!condition) {
         std::cerr << "FAILED: " << name << '\n';
         ++failures;
@@ -24,11 +28,13 @@ inline bool almostEqual(float a, float b, float margin = 0.0001f) {
     return std::fabs(a - b) < margin;
 }
 
-// Prints a message if everything passed and returns the exit code for main.
+// Prints how many checks passed and returns the exit code for main.
 inline int result() {
-    if (failures == 0) {
-        std::cout << "All tests passed\n";
+    std::cout << (checks - failures) << "/" << checks << " checks passed";
+    if (failures > 0) {
+        std::cout << " (" << failures << " failed)";
     }
+    std::cout << '\n';
     return failures;
 }
 

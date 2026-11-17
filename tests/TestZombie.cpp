@@ -156,6 +156,57 @@ void testKill() {
     check(zombie.isDead(), "killed despite health and armour");
 }
 
+// STATES ===========================================================================================
+
+// A new zombie always starts walking.
+void testStartsWalking() {
+    const Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    check(zombie.getStateName() == "Walking", "starts in Walking");
+}
+
+// A walking zombie stays walking while nothing happens.
+void testStaysWalking() {
+    logic::WorldContext context;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    for (int tick = 0; tick < 5; ++tick) {
+        zombie.update(context);
+    }
+    check(zombie.getStateName() == "Walking", "still Walking after updates");
+}
+
+// kill switches to Dying.
+void testKillGoesToDying() {
+    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    zombie.kill(DeathCause::LawnMower);
+    check(zombie.getStateName() == "Dying", "Dying after kill");
+}
+
+// Dying from damage also switches to Dying, not only kill.
+void testDamageGoesToDying() {
+    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    zombie.takeDamage(100);
+    check(zombie.getStateName() == "Dying", "Dying after lethal damage");
+}
+
+// Damage that isn't lethal keeps the zombie walking.
+void testDamageKeepsWalking() {
+    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    zombie.takeDamage(99);
+    check(zombie.getStateName() == "Walking", "still Walking with 1 health");
+}
+
+// A dying zombie doesn't move and never leaves Dying.
+void testDyingDoesNotMove() {
+    logic::WorldContext context;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    zombie.kill(DeathCause::Explosion);
+    for (int tick = 0; tick < 10; ++tick) {
+        zombie.update(context);
+    }
+    check(almostEqual(zombie.getPosition().x, 0.5f), "dying zombie doesn't move");
+    check(zombie.getStateName() == "Dying", "stays Dying after updates");
+}
+
 } // namespace
 
 int main() {
@@ -171,5 +222,11 @@ int main() {
     testArmourLostOnce();
     testNoArmourNeverLost();
     testKill();
+    testStartsWalking();
+    testStaysWalking();
+    testKillGoesToDying();
+    testDamageGoesToDying();
+    testDamageKeepsWalking();
+    testDyingDoesNotMove();
     return tests::result();
 }
