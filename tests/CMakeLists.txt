@@ -25,6 +25,11 @@ add_executable(pvz_test_plant TestPlant.cpp)
 target_link_libraries(pvz_test_plant PRIVATE headless)
 add_test(NAME plant COMMAND pvz_test_plant)
 
+# LAWN TESTS ===========================================================================================
+add_executable(pvz_test_lawn TestLawn.cpp)
+target_link_libraries(pvz_test_lawn PRIVATE headless)
+add_test(NAME lawn COMMAND pvz_test_lawn)
+
 # CONFIGLOADER TESTS ===================================================================================
 add_executable(pvz_test_configloader TestConfigLoader.cpp)
 target_link_libraries(pvz_test_configloader PRIVATE headless)
