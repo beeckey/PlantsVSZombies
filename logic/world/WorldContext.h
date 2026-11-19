@@ -3,8 +3,18 @@
 
 namespace logic {
 
-/// Zie class diagram 2.
+class Plant;
+class Zombie;
+
+// What entities may ask the world during their update. World implements it;
+// the tests use a fake one. More functions follow (spawnProjectile, spawnSun, ...).
 class WorldContext {
+public:
+    virtual ~WorldContext() = default;
+
+    // The (living) plant this zombie touches right now, or nullptr.
+    // Asked again every tick, so nobody has to store a Plant*.
+    [[nodiscard]] virtual Plant* plantInFrontOf(const Zombie& zombie) = 0;
 };
 
 } // namespace logic

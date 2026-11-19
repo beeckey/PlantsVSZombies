@@ -1,10 +1,18 @@
 #ifndef PVZ_LOGIC_MODEL_ZOMBIE_STATES_EATINGSTATE_H
 #define PVZ_LOGIC_MODEL_ZOMBIE_STATES_EATINGSTATE_H
 
+#include "logic/model/zombie_states/ZombieState.h"
+
 namespace logic {
 
-/// Zie class diagram 1.
-class EatingState {
+class EatingState : public ZombieState {
+public:
+    std::unique_ptr<ZombieState> update(Zombie& zombie, WorldContext& context) override;
+
+    [[nodiscard]] std::string_view getName() const override;
+
+private:
+    int ticksSinceLastBite = 0;
 };
 
 } // namespace logic

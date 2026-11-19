@@ -2,6 +2,7 @@
 #include "logic/model/zombie_states/ZombieState.h"
 #include "logic/model/zombie_states/WalkingState.h"
 #include "logic/model/zombie_states/DyingState.h"
+#include "logic/model/zombie_states/EatingState.h"
 
 namespace logic {
 
@@ -19,12 +20,14 @@ void Zombie::update(WorldContext& context) {
     if (next) {
         state = std::move(next);
     }
+    if (slowTicksLeft) {
+        slowTicksLeft -= 1;
+    }
 }
 
 void Zombie::move() {
-    if (slowTicksLeft > 0) {
+    if (slowTicksLeft) {
         position.x -= (speed * slowFactor);
-        slowTicksLeft -= 1;
     }
     else {
         position.x -= speed;
@@ -54,7 +57,15 @@ void Zombie::applySlow(float factor, int ticks) {
     slowFactor = factor;
 }
 
-void Zombie::onReachPlant() {
+std::unique_ptr<ZombieState> Zombie::onReachPlant() {
+    return std::make_unique<EatingState>();
+}
+
+int Zombie::getBiteInterval() const {
+    if (slowTicksLeft) {
+        return static_cast<int>(std::lround(biteInterval / slowFactor));
+    }
+    return biteInterval;
 }
 
 int Zombie::getBiteDamage() const {

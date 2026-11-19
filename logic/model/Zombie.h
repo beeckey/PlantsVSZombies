@@ -25,8 +25,12 @@ public:
     void takeDamage(int damage);
     void kill(DeathCause cause);
     void applySlow(float factor, int ticks);
-    void onReachPlant();
+    // Called when the zombie touches a plant; returns the state to switch to.
+    // A normal zombie starts eating; the Pole Vaulter overrides this to vault.
+    virtual std::unique_ptr<ZombieState> onReachPlant();
     [[nodiscard]] int getBiteDamage() const;
+    // Ticks between two bites, slow included (divided by the slow factor).
+    [[nodiscard]] int getBiteInterval() const;
     [[nodiscard]] int getLane() const;
 
 protected:

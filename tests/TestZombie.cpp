@@ -1,10 +1,13 @@
 #include "logic/config/Stats.h"
 #include "logic/core/Types.h"
+#include "logic/model/Plant.h"
 #include "logic/model/Zombie.h"
-#include "logic/world/WorldContext.h"
+#include "tests/FakeWorldContext.h"
 #include "tests/TestHelpers.h"
 
+using logic::Cell;
 using logic::DeathCause;
+using logic::Plant;
 using logic::Vec2;
 using logic::Zombie;
 using logic::ZombieStats;
@@ -24,6 +27,21 @@ ZombieStats makeStats(int health, int armour) {
     stats.reward = 100;
     return stats;
 }
+
+// Plant is abstract, so the eating tests need a small subclass.
+class TestPlant : public Plant {
+public:
+    explicit TestPlant(int health) : Plant(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, makePlantStats(health)) {}
+
+    void update(logic::WorldContext& /*context*/) override {}
+
+private:
+    static logic::PlantStats makePlantStats(int health) {
+        logic::PlantStats stats;
+        stats.health = health;
+        return stats;
+    }
+};
 
 // Counts how often onArmourLost is called, which can't be seen from outside a normal Zombie.
 class CountingZombie : public Zombie {
@@ -48,7 +66,7 @@ void testConstructor() {
 
 // Every update is one tick: x decreases by speed.
 void testWalking() {
-    logic::WorldContext context;
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
 
     for (int tick = 0; tick < 10; ++tick) {
@@ -60,7 +78,7 @@ void testWalking() {
 
 // Slowed for 4 ticks at half speed, then normal speed again.
 void testSlowStops() {
-    logic::WorldContext context;
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.applySlow(0.5f, 4);
 
@@ -77,7 +95,7 @@ void testSlowStops() {
 
 // A second slow starts the duration again.
 void testSlowRefresh() {
-    logic::WorldContext context;
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.applySlow(0.5f, 2);
     zombie.update(context);
@@ -166,7 +184,7 @@ void testStartsWalking() {
 
 // A walking zombie stays walking while nothing happens.
 void testStaysWalking() {
-    logic::WorldContext context;
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     for (int tick = 0; tick < 5; ++tick) {
         zombie.update(context);
@@ -197,7 +215,7 @@ void testDamageKeepsWalking() {
 
 // A dying zombie doesn't move and never leaves Dying.
 void testDyingDoesNotMove() {
-    logic::WorldContext context;
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.kill(DeathCause::Explosion);
     for (int tick = 0; tick < 10; ++tick) {
@@ -205,6 +223,166 @@ void testDyingDoesNotMove() {
     }
     check(almostEqual(zombie.getPosition().x, 0.5f), "dying zombie doesn't move");
     check(zombie.getStateName() == "Dying", "stays Dying after updates");
+}
+
+// EATING ===========================================================================================
+// makeStats: bite damage 50, bite interval 30 ticks.
+// The tick in which the zombie touches the plant only switches to Eating; the bites start after that.
+
+// Touching a plant: switch to Eating, without moving in that tick.
+void testTouchingPlantStartsEating() {
+    tests::FakeWorldContext context;
+    TestPlant plant(300);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    zombie.update(context);
+    check(zombie.getStateName() == "Eating", "Eating after touching a plant");
+    check(almostEqual(zombie.getPosition().x, 0.5f), "doesn't move in the tick it reaches the plant");
+
+    for (int tick = 0; tick < 10; ++tick) {
+        zombie.update(context);
+    }
+    check(almostEqual(zombie.getPosition().x, 0.5f), "doesn't move while eating");
+}
+
+// Choice (b): the first bite comes after one bite interval, not right away.
+void testFirstBiteAfterInterval() {
+    tests::FakeWorldContext context;
+    TestPlant plant(50); // one bite kills it
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    zombie.update(context); // starts eating
+    for (int tick = 0; tick < 29; ++tick) {
+        zombie.update(context);
+    }
+    check(!plant.isDead(), "no bite after 29 eating ticks");
+    zombie.update(context);
+    check(plant.isDead(), "first bite after 30 eating ticks");
+}
+
+// 300 health and 50 per bite: 6 bites, one every 30 ticks.
+void testBitesEveryInterval() {
+    tests::FakeWorldContext context;
+    TestPlant plant(300);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    zombie.update(context); // starts eating
+    for (int tick = 0; tick < 5 * 30 + 29; ++tick) {
+        zombie.update(context);
+    }
+    check(!plant.isDead(), "alive after 5 bites");
+    zombie.update(context);
+    check(plant.isDead(), "dead after the 6th bite");
+}
+
+// When the plant is eaten, the zombie walks on.
+void testWalksOnAfterEating() {
+    tests::FakeWorldContext context;
+    TestPlant plant(50);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    for (int tick = 0; tick < 31; ++tick) {
+        zombie.update(context);
+    }
+    check(plant.isDead(), "plant eaten");
+    zombie.update(context);
+    check(zombie.getStateName() == "Walking", "Walking again after the plant died");
+
+    zombie.update(context);
+    check(zombie.getPosition().x < 0.5f, "moves again after eating");
+}
+
+// The plant disappears while the zombie eats it (shovel, explosion): walk on.
+void testPlantRemovedWhileEating() {
+    tests::FakeWorldContext context;
+    TestPlant plant(300);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    for (int tick = 0; tick < 10; ++tick) {
+        zombie.update(context);
+    }
+    context.plant = nullptr;
+    zombie.update(context);
+    check(zombie.getStateName() == "Walking", "Walking when the plant is gone");
+    check(!plant.isDead(), "the removed plant was not killed");
+}
+
+// A dying zombie stops biting.
+void testDyingWhileEating() {
+    tests::FakeWorldContext context;
+    TestPlant plant(50);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    for (int tick = 0; tick < 10; ++tick) {
+        zombie.update(context);
+    }
+    zombie.kill(DeathCause::Explosion);
+    for (int tick = 0; tick < 100; ++tick) {
+        zombie.update(context);
+    }
+    check(zombie.getStateName() == "Dying", "Dying, not Eating");
+    check(!plant.isDead(), "a dying zombie doesn't bite");
+}
+
+// SLOW AND BITE INTERVAL ===========================================================================
+
+// The bite interval is divided by the slow factor while slowed.
+void testSlowedBiteInterval() {
+    tests::FakeWorldContext context;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    check(zombie.getBiteInterval() == 30, "bite interval 30 without slow");
+
+    zombie.applySlow(0.5f, 5);
+    check(zombie.getBiteInterval() == 60, "bite interval 60 while slowed by 0.5");
+
+    for (int tick = 0; tick < 5; ++tick) {
+        zombie.update(context);
+    }
+    check(zombie.getBiteInterval() == 30, "bite interval 30 again after the slow");
+}
+
+// A slowed zombie bites every 60 ticks instead of 30.
+void testSlowedZombieBitesSlower() {
+    tests::FakeWorldContext context;
+    TestPlant plant(50);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    zombie.applySlow(0.5f, 1000);
+
+    zombie.update(context); // starts eating
+    for (int tick = 0; tick < 59; ++tick) {
+        zombie.update(context);
+    }
+    check(!plant.isDead(), "slowed: no bite after 59 ticks");
+    zombie.update(context);
+    check(plant.isDead(), "slowed: first bite after 60 ticks");
+}
+
+// The slow is an effect: it also wears off while the zombie is eating (not only while walking).
+void testSlowWearsOffWhileEating() {
+    tests::FakeWorldContext context;
+    TestPlant plant(100000);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    zombie.applySlow(0.5f, 20);
+
+    for (int tick = 0; tick < 20; ++tick) {
+        zombie.update(context);
+    }
+    check(zombie.getStateName() == "Eating", "still eating");
+    check(zombie.getBiteInterval() == 30, "slow wore off while eating");
+
+    // Walking after the plant is gone: normal speed again.
+    context.plant = nullptr;
+    zombie.update(context); // back to Walking
+    zombie.update(context);
+    check(almostEqual(zombie.getPosition().x, 0.5f - 0.01f), "normal speed after eating");
 }
 
 } // namespace
@@ -228,5 +406,14 @@ int main() {
     testDamageGoesToDying();
     testDamageKeepsWalking();
     testDyingDoesNotMove();
+    testTouchingPlantStartsEating();
+    testFirstBiteAfterInterval();
+    testBitesEveryInterval();
+    testWalksOnAfterEating();
+    testPlantRemovedWhileEating();
+    testDyingWhileEating();
+    testSlowedBiteInterval();
+    testSlowedZombieBitesSlower();
+    testSlowWearsOffWhileEating();
     return tests::result();
 }

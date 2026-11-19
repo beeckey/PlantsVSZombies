@@ -1,7 +1,7 @@
 #include "logic/config/Stats.h"
 #include "logic/core/Types.h"
 #include "logic/model/Plant.h"
-#include "logic/world/WorldContext.h"
+#include "tests/FakeWorldContext.h"
 #include "tests/TestHelpers.h"
 
 using logic::Cell;
@@ -65,7 +65,7 @@ void testBites() {
 
 // By default a zombie touching the plant does nothing.
 void testZombieContactDoesNothing() {
-    logic::WorldContext context;
+    tests::FakeWorldContext context;
     TestPlant plant(Cell{1, 1}, 300);
     plant.onZombieContact(context);
     check(!plant.isDead(), "still alive after contact");
