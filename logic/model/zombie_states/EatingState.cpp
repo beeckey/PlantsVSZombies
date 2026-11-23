@@ -11,6 +11,15 @@ std::unique_ptr<ZombieState> EatingState::update(Zombie& zombie, WorldContext& c
     if (plant == nullptr or plant->isDead()) {
         return std::make_unique<WalkingState>();
     }
+
+    if (not touchedPlant) {
+        plant -> onZombieContact(context);
+        touchedPlant = true;
+        if (plant -> isDead()) {
+            return std::make_unique<WalkingState>();
+        }
+    }
+
     ticksSinceLastBite += 1;
     if (ticksSinceLastBite >= zombie.getBiteInterval()) {
         plant -> takeDamage(zombie.getBiteDamage());

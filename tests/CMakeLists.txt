@@ -35,6 +35,16 @@ add_executable(pvz_test_plant TestPlant.cpp)
 target_link_libraries(pvz_test_plant PRIVATE headless)
 add_test(NAME plant COMMAND pvz_test_plant)
 
+# WALLNUT TESTS ========================================================================================
+add_executable(pvz_test_wallnut TestWallNut.cpp)
+target_link_libraries(pvz_test_wallnut PRIVATE headless)
+add_test(NAME wallnut COMMAND pvz_test_wallnut)
+
+# POTATO MINE TESTS ====================================================================================
+add_executable(pvz_test_potatomine TestPotatoMine.cpp)
+target_link_libraries(pvz_test_potatomine PRIVATE headless)
+add_test(NAME potatomine COMMAND pvz_test_potatomine)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)

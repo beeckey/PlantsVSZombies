@@ -16,10 +16,17 @@ Zombie::Zombie(Vec2 position, float width, float height, int lane, const ZombieS
 Zombie::~Zombie() = default;
 
 void Zombie::update(WorldContext& context) {
+    if (dead and state->getName() != "Dying") {
+        state = std::make_unique<DyingState>();
+    }
     std::unique_ptr<ZombieState> next = state->update(*this, context);
     if (next) {
         state = std::move(next);
     }
+    if (dead and state->getName() != "Dying") {
+        state = std::make_unique<DyingState>();
+    }
+
     if (slowTicksLeft) {
         slowTicksLeft -= 1;
     }
@@ -53,7 +60,6 @@ void Zombie::takeDamage(int damage) {
 
 void Zombie::kill(DeathCause cause) {
     dead = true;
-    state = std::make_unique<DyingState>(); //switch to DyingState (cause dead)
 }
 
 void Zombie::applySlow(float factor, int ticks) {

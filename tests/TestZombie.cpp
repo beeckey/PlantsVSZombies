@@ -2,6 +2,7 @@
 #include "logic/core/Types.h"
 #include "logic/model/Plant.h"
 #include "logic/model/Zombie.h"
+#include "logic/model/plants/PotatoMine.h"
 #include "tests/FakeWorldContext.h"
 #include "tests/TestHelpers.h"
 
@@ -205,16 +206,21 @@ void testStaysWalking() {
 }
 
 // kill switches to Dying.
+// kill() only marks the zombie dead; the switch to Dying happens in the next update.
 void testKillGoesToDying() {
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.kill(DeathCause::LawnMower);
+    zombie.update(context);
     check(zombie.getStateName() == "Dying", "Dying after kill");
 }
 
 // Dying from damage also switches to Dying, not only kill.
 void testDamageGoesToDying() {
+    tests::FakeWorldContext context;
     Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.takeDamage(100);
+    zombie.update(context);
     check(zombie.getStateName() == "Dying", "Dying after lethal damage");
 }
 
@@ -235,6 +241,15 @@ void testDyingDoesNotMove() {
     }
     check(almostEqual(zombie.getPosition().x, 0.5f), "dying zombie doesn't move");
     check(zombie.getStateName() == "Dying", "stays Dying after updates");
+}
+
+// The update right after kill() must not walk one more step first.
+void testNoStepAfterKill() {
+    tests::FakeWorldContext context;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    zombie.kill(DeathCause::Plant);
+    zombie.update(context);
+    check(almostEqual(zombie.getPosition().x, 0.5f), "no step in the update after kill");
 }
 
 // EATING ===========================================================================================
@@ -342,6 +357,24 @@ void testDyingWhileEating() {
     check(!plant.isDead(), "a dying zombie doesn't bite");
 }
 
+// Killed while eating, and the plant dies in the same tick (like a Potato Mine exploding):
+// Eating would switch to Walking, but a dead zombie must end up in Dying.
+void testKilledWhileEatingWhenPlantDies() {
+    tests::FakeWorldContext context;
+    TestPlant plant(50);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    zombie.update(context); // starts eating
+    check(zombie.getStateName() == "Eating", "eating");
+    zombie.kill(DeathCause::Explosion);
+    plant.takeDamage(50);
+    zombie.update(context);
+    check(zombie.getStateName() == "Dying", "Dying, not Walking");
+    zombie.update(context);
+    check(zombie.getStateName() == "Dying", "stays Dying");
+}
+
 // SLOW AND BITE INTERVAL ===========================================================================
 
 // The bite interval is divided by the slow factor while slowed.
@@ -397,7 +430,134 @@ void testSlowWearsOffWhileEating() {
     check(almostEqual(zombie.getPosition().x, 0.5f - 0.01f), "normal speed after eating");
 }
 
+// CONTACT (onZombieContact) ========================================================================
+
+// Counts how often a zombie touches it, which a normal plant doesn't show.
+class ContactCountingPlant : public Plant {
+public:
+    explicit ContactCountingPlant(int health) : Plant(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, makePlantStats(health)) {}
+
+    void update(logic::WorldContext& /*context*/) override {}
+    void onZombieContact(logic::WorldContext& /*context*/) override { ++contacts; }
+
+    int contacts = 0;
+
+private:
+    static logic::PlantStats makePlantStats(int health) {
+        logic::PlantStats stats;
+        stats.health = health;
+        return stats;
+    }
+};
+
+// Like the real World: an explosion kills the zombie it was given.
+class KillingContext : public tests::FakeWorldContext {
+public:
+    Zombie* victim = nullptr;
+
+    void explode(logic::Cell center, int radius) override {
+        FakeWorldContext::explode(center, radius);
+        if (victim != nullptr) {
+            victim->kill(DeathCause::Explosion);
+        }
+    }
+};
+
+// A Potato Mine in cell {2, 6}, armed after armTime ticks.
+logic::PotatoMine makeMine(int armTime) {
+    logic::PlantStats stats;
+    stats.health = 300;
+    stats.armTime = armTime;
+    return logic::PotatoMine(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, stats);
+}
+
+// The plant is touched exactly once: on the first tick of eating, not on every bite.
+void testContactOnce() {
+    tests::FakeWorldContext context;
+    ContactCountingPlant plant(1000);
+    context.plant = &plant;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    zombie.update(context); // Walking -> Eating, no contact yet
+    check(plant.contacts == 0, "no contact while switching to Eating");
+    zombie.update(context); // first tick of Eating
+    check(plant.contacts == 1, "contact on the first tick of eating");
+    for (int tick = 0; tick < 100; ++tick) {
+        zombie.update(context);
+    }
+    check(plant.contacts == 1, "still one contact after several bites");
+}
+
+// Eating a new plant (a new EatingState) touches that plant again.
+void testContactAgainAfterWalking() {
+    tests::FakeWorldContext context;
+    ContactCountingPlant first(50);  // one bite kills it
+    ContactCountingPlant second(50);
+    context.plant = &first;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    for (int tick = 0; tick < 32; ++tick) {
+        zombie.update(context);
+    }
+    check(first.isDead(), "first plant eaten");
+    context.plant = &second;
+    zombie.update(context);
+    zombie.update(context);
+    zombie.update(context);
+    check(second.contacts == 1, "the second plant is touched too");
+}
+
+// An unarmed mine is just eaten: no explosion.
+void testEatsUnarmedMine() {
+    tests::FakeWorldContext context;
+    logic::PotatoMine mine = makeMine(1000);
+    context.plant = &mine;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    for (int tick = 0; tick < 200; ++tick) {
+        zombie.update(context);
+    }
+    check(context.explosionCount == 0, "unarmed mine doesn't explode");
+    check(mine.isDead(), "unarmed mine is eaten (6 bites)");
+}
+
+// An armed mine explodes on contact, and the zombie stops eating at once.
+void testArmedMineExplodes() {
+    tests::FakeWorldContext context;
+    logic::PotatoMine mine = makeMine(0);
+    context.plant = &mine;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+
+    zombie.update(context); // Walking -> Eating
+    zombie.update(context); // contact: boom
+    check(context.explosionCount == 1, "armed mine explodes on contact");
+    check(context.lastExplosionCenter == (Cell{2, 6}), "explosion in the mine's cell");
+    check(mine.isDead(), "mine is gone");
+    // The fake doesn't kill anyone, so this zombie survives and walks on.
+    check(zombie.getStateName() == "Walking", "Walking again after the mine is gone");
+}
+
+// Like in the real game: the explosion kills the zombie during its own update -> Dying, not Walking.
+void testKilledByMineIsDying() {
+    KillingContext context;
+    logic::PotatoMine mine = makeMine(0);
+    context.plant = &mine;
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    context.victim = &zombie;
+
+    zombie.update(context); // Walking -> Eating
+    zombie.update(context); // contact: boom, the zombie dies in its own update
+    check(zombie.isDead(), "killed by the mine");
+    check(zombie.getStateName() == "Dying", "Dying right after the explosion");
+
+    const float x = zombie.getPosition().x;
+    zombie.update(context);
+    check(zombie.getStateName() == "Dying", "stays Dying");
+    check(almostEqual(zombie.getPosition().x, x), "doesn't walk on");
+}
+
 } // namespace
+
 
 int main() {
     testConstructor();
@@ -419,14 +579,21 @@ int main() {
     testDamageGoesToDying();
     testDamageKeepsWalking();
     testDyingDoesNotMove();
+    testNoStepAfterKill();
     testTouchingPlantStartsEating();
     testFirstBiteAfterInterval();
     testBitesEveryInterval();
     testWalksOnAfterEating();
     testPlantRemovedWhileEating();
     testDyingWhileEating();
+    testKilledWhileEatingWhenPlantDies();
     testSlowedBiteInterval();
     testSlowedZombieBitesSlower();
     testSlowWearsOffWhileEating();
+    testContactOnce();
+    testContactAgainAfterWalking();
+    testEatsUnarmedMine();
+    testArmedMineExplodes();
+    testKilledByMineIsDying();
     return tests::result();
 }

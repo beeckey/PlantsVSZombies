@@ -1,6 +1,7 @@
 #include "logic/config/Stats.h"
 #include "logic/core/Types.h"
 #include "logic/model/Plant.h"
+#include "logic/model/plants/PotatoMine.h"
 #include "logic/model/zombies/PoleVaultingZombie.h"
 #include "logic/model/zombie_states/VaultingState.h"
 #include "tests/FakeWorldContext.h"
@@ -223,14 +224,61 @@ void testKilledDuringVault() {
     startVault(zombie, context);
     zombie.kill(DeathCause::Explosion);
     check(zombie.isDead(), "dead");
-    check(zombie.getStateName() == "Dying", "Dying when killed in the air");
 
     const float x = zombie.getPosition().x;
     zombie.update(context);
+    check(zombie.getStateName() == "Dying", "Dying when killed in the air");
     check(almostEqual(zombie.getPosition().x, x), "doesn't keep flying when dead");
 }
 
+// A Potato Mine at the same spot as TestPlant, armed after armTime ticks.
+logic::PotatoMine makeMine(int armTime) {
+    logic::PlantStats stats;
+    stats.health = 300;
+    stats.armTime = armTime;
+    return logic::PotatoMine(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{1, 6}, stats);
+}
+
+// The chosen rule: it vaults over an armed Potato Mine, and the mine doesn't explode.
+void testVaultsOverArmedMine() {
+    tests::FakeWorldContext context;
+    logic::PotatoMine mine = makeMine(0);
+    context.plant = &mine;
+    PoleVaultingZombie zombie = makeZombie();
+
+    startVault(zombie, context);
+    check(zombie.getStateName() == "Vaulting", "vaults over the armed mine");
+    for (int tick = 0; tick < VaultingState::VAULT_TICKS - 1; ++tick) {
+        zombie.update(context);
+    }
+    check(zombie.getStateName() == "Walking", "landed past the mine");
+    check(context.explosionCount == 0, "the mine didn't explode");
+    check(!mine.isDead(), "the mine is still there");
+    check(mine.isArmed(), "and still armed for the next zombie");
+    check(!zombie.getHitbox().intersects(mine.getHitbox()), "lands past the mine");
+}
+
+// Without a pole it is a normal zombie: an armed mine explodes when it starts eating it.
+void testArmedMineAfterVaultExplodes() {
+    tests::FakeWorldContext context;
+    TestPlant firstPlant(100);
+    logic::PotatoMine mine = makeMine(0);
+    context.plant = &firstPlant;
+    PoleVaultingZombie zombie = makeZombie();
+
+    startVault(zombie, context);
+    for (int tick = 0; tick < VaultingState::VAULT_TICKS - 1; ++tick) {
+        zombie.update(context);
+    }
+    context.plant = &mine;
+    zombie.update(context); // Walking -> Eating
+    zombie.update(context); // contact
+    check(context.explosionCount == 1, "the mine explodes for a vaulter without a pole");
+    check(mine.isDead(), "the mine is gone");
+}
+
 } // namespace
+
 
 int main() {
     testRunsWithPole();
@@ -241,5 +289,7 @@ int main() {
     testPlantDiesDuringVault();
     testPlantGoneBeforeVault();
     testKilledDuringVault();
+    testVaultsOverArmedMine();
+    testArmedMineAfterVaultExplodes();
     return tests::result();
 }

@@ -13,6 +13,7 @@ public:
 
 private:
     int ticksSinceLastBite = 0;
+    bool touchedPlant = false;
 };
 
 } // namespace logic

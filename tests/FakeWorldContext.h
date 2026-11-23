@@ -19,6 +19,19 @@ public:
         }
         return plant;
     }
+
+    // What explode was called with, so a test can check that a plant exploded and where.
+    int explosionCount = 0;
+    logic::Cell lastExplosionCenter;
+    int lastExplosionRadius = -1;
+
+    // Doesn't kill anything: it only remembers that it was called.
+    // (A test that needs the killing can derive from this and override it.)
+    void explode(logic::Cell center, int radius) override {
+        ++explosionCount;
+        lastExplosionCenter = center;
+        lastExplosionRadius = radius;
+    }
 };
 
 } // namespace tests

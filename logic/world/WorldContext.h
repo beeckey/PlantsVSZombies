@@ -1,6 +1,8 @@
 #ifndef PVZ_LOGIC_WORLD_WORLDCONTEXT_H
 #define PVZ_LOGIC_WORLD_WORLDCONTEXT_H
 
+#include "logic/core/Types.h"
+
 namespace logic {
 
 class Plant;
@@ -15,6 +17,10 @@ public:
     // The (living) plant this zombie touches right now, or nullptr.
     // Asked again every tick, so nobody has to store a Plant*.
     [[nodiscard]] virtual Plant* plantInFrontOf(const Zombie& zombie) = 0;
+
+    // Kills every zombie within radius cells of center (DeathCause::Explosion).
+    // Radius 0 = only that cell (Potato Mine), radius 1 = the 3x3 around it (Cherry Bomb).
+    virtual void explode(Cell center, int radius) = 0;
 };
 
 } // namespace logic
