@@ -5,13 +5,20 @@
 
 namespace logic {
 
+    // Speeds are in world units per tick, times in ticks (converted by ConfigLoader).
     struct ZombieStats {
+        // all zombies
         int health = 0;
         int armour = 0;
         float speed = 0.0f;
         int biteDamage = 0;
         int biteInterval = 0;
         int reward = 0;
+        // PoleVaulting (speed is the running speed with the pole, walkSpeed applies after the vault)
+        float walkSpeed = 0.0f;
+        // Newspaper (once the newspaper is destroyed)
+        float angrySpeed = 0.0f;
+        int angryBiteInterval = 0;
     };
 
 

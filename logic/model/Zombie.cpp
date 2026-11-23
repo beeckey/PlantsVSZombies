@@ -34,6 +34,10 @@ void Zombie::move() {
     }
 }
 
+void Zombie::move(float distance) { //only called when vaulting to avoid 'slow jump'
+    position.x -= distance;
+}
+
 void Zombie::takeDamage(int damage) {
     if (armour == 0) {health -= damage;}
     else if (armour > damage){armour -= damage;}

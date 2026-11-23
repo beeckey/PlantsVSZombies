@@ -20,6 +20,8 @@ public:
     void update(WorldContext& context) override;
 
     void move();
+    // Moves the zombie a given distance to the left, without speed or slow (used by VaultingState).
+    void move(float distance);
     [[nodiscard]] std::string_view getStateName() const;
 
     void takeDamage(int damage);

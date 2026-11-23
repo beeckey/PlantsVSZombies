@@ -20,6 +20,16 @@ add_executable(pvz_test_zombie TestZombie.cpp)
 target_link_libraries(pvz_test_zombie PRIVATE headless)
 add_test(NAME zombie COMMAND pvz_test_zombie)
 
+# NEWSPAPER ZOMBIE TESTS ===============================================================================
+add_executable(pvz_test_newspaper TestNewspaperZombie.cpp)
+target_link_libraries(pvz_test_newspaper PRIVATE headless)
+add_test(NAME newspaper COMMAND pvz_test_newspaper)
+
+# POLE VAULTING ZOMBIE TESTS ===========================================================================
+add_executable(pvz_test_polevaulting TestPoleVaultingZombie.cpp)
+target_link_libraries(pvz_test_polevaulting PRIVATE headless)
+add_test(NAME polevaulting COMMAND pvz_test_polevaulting)
+
 # PLANT TESTS ==========================================================================================
 add_executable(pvz_test_plant TestPlant.cpp)
 target_link_libraries(pvz_test_plant PRIVATE headless)

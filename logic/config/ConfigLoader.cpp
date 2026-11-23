@@ -40,7 +40,22 @@ namespace logic {
                 zombie.armour = values.at("armour").get<int>();
             }
 
-            //step 3.5: place in map
+            //step 3.5: zombie-specific fields (required for that type)
+            switch (*type) {
+                case ZombieType::PoleVaulting:
+                    zombie.walkSpeed = cellsPerSecondToWorldPerTick(values.at("walk_speed").get<float>());
+                    break;
+                case ZombieType::Newspaper:
+                    zombie.angrySpeed = cellsPerSecondToWorldPerTick(values.at("angry_speed").get<float>());
+                    zombie.angryBiteInterval = secondsToTicks(values.at("angry_bite_interval").get<float>());
+                    break;
+                case ZombieType::Basic:
+                case ZombieType::Conehead:
+                case ZombieType::Buckethead:
+                    break;   // nothing extra
+            }
+
+            //step 3.6: place in map
             stats.zombies[*type] = zombie;
         }
 

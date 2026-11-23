@@ -64,6 +64,19 @@ void testRealStatsFile() {
     check(stats.zombies.at(ZombieType::Buckethead).armour == 1100, "Buckethead armour");
     check(stats.zombies.at(ZombieType::Newspaper).armour == 150, "Newspaper armour");
     check(stats.zombies.at(ZombieType::PoleVaulting).health == 500, "PoleVaulting health");
+
+    // Zombie-specific fields, converted like speed and bite_interval.
+    const logic::ZombieStats& vaulter = stats.zombies.at(ZombieType::PoleVaulting);
+    check(almostEqual(vaulter.speed, logic::cellsPerSecondToWorldPerTick(0.4f), 0.0000001f), "PoleVaulting runs at 0.4");
+    check(almostEqual(vaulter.walkSpeed, logic::cellsPerSecondToWorldPerTick(0.2f), 0.0000001f), "PoleVaulting walk speed");
+
+    const logic::ZombieStats& newspaper = stats.zombies.at(ZombieType::Newspaper);
+    check(almostEqual(newspaper.angrySpeed, logic::cellsPerSecondToWorldPerTick(0.45f), 0.0000001f), "Newspaper angry speed");
+    check(newspaper.angryBiteInterval == 15, "Newspaper angry bite interval: 0.25 s = 15 ticks");
+
+    // The other zombies don't get those fields.
+    check(basic.walkSpeed == 0.0f, "Basic has no walk speed");
+    check(basic.angryBiteInterval == 0, "Basic has no angry bite interval");
 }
 
 // The plants of the real config/stats.json, with the times converted to ticks.
@@ -138,6 +151,37 @@ void testMissingZombiesSection() {
     check(loadingFails(path), "no zombies section");
 }
 
+// A valid plants section, so the zombie tests below only fail because of the zombies.
+const std::string validPlants = R"("plants": {
+    "WallNut": { "cost": 50, "cooldown": 30.0, "health": 4000 } })";
+
+// The zombie-specific keys are required for that zombie.
+void testNewspaperWithoutAngrySpeed() {
+    const std::string path = writeTempFile("pvz_no_angry_speed.json", "{ " + validPlants + R"(, "zombies": {
+        "Newspaper": { "health": 270, "armour": 150, "speed": 0.2, "bite_damage": 50,
+                       "bite_interval": 0.5, "angry_bite_interval": 0.25, "reward": 250 } } })");
+    check(loadingFails(path), "Newspaper without angry_speed");
+}
+
+void testNewspaperWithoutAngryBiteInterval() {
+    const std::string path = writeTempFile("pvz_no_angry_bite.json", "{ " + validPlants + R"(, "zombies": {
+        "Newspaper": { "health": 270, "armour": 150, "speed": 0.2, "angry_speed": 0.45, "bite_damage": 50,
+                       "bite_interval": 0.5, "reward": 250 } } })");
+    check(loadingFails(path), "Newspaper without angry_bite_interval");
+}
+
+void testPoleVaultingWithoutWalkSpeed() {
+    const std::string path = writeTempFile("pvz_no_walk_speed.json", "{ " + validPlants + R"(, "zombies": {
+        "PoleVaulting": { "health": 500, "speed": 0.4, "bite_damage": 50, "bite_interval": 0.5, "reward": 250 } } })");
+    check(loadingFails(path), "PoleVaulting without walk_speed");
+}
+
+// A Basic zombie doesn't need those keys: the file loads.
+void testBasicWithoutSpecialKeys() {
+    const std::string path = writeTempFile("pvz_basic_only.json", "{ " + validPlants + ", " + validZombies + " }");
+    check(!loadingFails(path), "Basic without walk_speed or angry keys loads");
+}
+
 void testUnknownPlant() {
     const std::string path = writeTempFile("pvz_unknown_plant.json", "{ " + validZombies + R"(, "plants": {
         "Repeater": { "cost": 200, "cooldown": 7.5, "health": 300 } } })");
@@ -180,6 +224,10 @@ int main() {
     testWrongType();
     testInvalidJson();
     testMissingZombiesSection();
+    testNewspaperWithoutAngrySpeed();
+    testNewspaperWithoutAngryBiteInterval();
+    testPoleVaultingWithoutWalkSpeed();
+    testBasicWithoutSpecialKeys();
     testUnknownPlant();
     testMissingPlantSpecificKey();
     testMissingPlantCost();

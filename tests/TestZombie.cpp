@@ -93,6 +93,18 @@ void testSlowStops() {
     check(almostEqual(zombie.getPosition().x, 0.5f - 4 * 0.005f - 2 * 0.01f), "normal speed after the slow");
 }
 
+// move(distance) moves exactly that far: speed and slow don't matter (used for the vault).
+void testMoveDistanceIgnoresSlow() {
+    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    zombie.move(0.1f);
+    check(almostEqual(zombie.getPosition().x, 0.4f), "move(distance) moves that distance");
+
+    zombie.applySlow(0.5f, 100);
+    zombie.move(0.1f);
+    check(almostEqual(zombie.getPosition().x, 0.3f), "move(distance) ignores the slow");
+    check(almostEqual(zombie.getPosition().y, 0.2f), "move(distance) doesn't change y");
+}
+
 // A second slow starts the duration again.
 void testSlowRefresh() {
     tests::FakeWorldContext context;
@@ -391,6 +403,7 @@ int main() {
     testConstructor();
     testWalking();
     testSlowStops();
+    testMoveDistanceIgnoresSlow();
     testSlowRefresh();
     testDamageWithoutArmour();
     testOverkill();
