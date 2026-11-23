@@ -45,6 +45,11 @@ add_executable(pvz_test_potatomine TestPotatoMine.cpp)
 target_link_libraries(pvz_test_potatomine PRIVATE headless)
 add_test(NAME potatomine COMMAND pvz_test_potatomine)
 
+# CHERRY BOMB TESTS ====================================================================================
+add_executable(pvz_test_cherrybomb TestCherryBomb.cpp)
+target_link_libraries(pvz_test_cherrybomb PRIVATE headless)
+add_test(NAME cherrybomb COMMAND pvz_test_cherrybomb)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)
