@@ -50,6 +50,11 @@ add_executable(pvz_test_cherrybomb TestCherryBomb.cpp)
 target_link_libraries(pvz_test_cherrybomb PRIVATE headless)
 add_test(NAME cherrybomb COMMAND pvz_test_cherrybomb)
 
+# SUNFLOWER TESTS ======================================================================================
+add_executable(pvz_test_sunflower TestSunflower.cpp)
+target_link_libraries(pvz_test_sunflower PRIVATE headless)
+add_test(NAME sunflower COMMAND pvz_test_sunflower)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)

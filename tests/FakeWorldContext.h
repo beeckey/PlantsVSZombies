@@ -32,6 +32,16 @@ public:
         lastExplosionCenter = center;
         lastExplosionRadius = radius;
     }
+
+    // What spawnSun was called with.
+    int sunCount = 0;
+    logic::Vec2 lastSunPosition;
+
+    // Doesn't make a Sun: it only remembers that it was called.
+    void spawnSun(logic::Vec2 position) override {
+        ++sunCount;
+        lastSunPosition = position;
+    }
 };
 
 } // namespace tests

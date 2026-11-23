@@ -21,6 +21,9 @@ public:
     // Kills every zombie within radius cells of center (DeathCause::Explosion).
     // Radius 0 = only that cell (Potato Mine), radius 1 = the 3x3 around it (Cherry Bomb).
     virtual void explode(Cell center, int radius) = 0;
+
+    // Makes a new sun at this position (a Sunflower producing). The World owns the Sun.
+    virtual void spawnSun(Vec2 position) = 0;
 };
 
 } // namespace logic
