@@ -11,6 +11,7 @@ namespace logic {
     enum class DeathCause {Plant, Explosion, LawnMower};
     enum class ZombieType {Basic, Conehead, Buckethead, PoleVaulting, Newspaper};
     enum class PlantType {Sunflower, Peashooter, SnowPea, WallNut, PotatoMine, CherryBomb, Torchwood};
+    enum class ProjectileType {Normal, Frozen, Fire};
 
     // ZOMBIE NAMES (ZombieType <-> identifier) =========================================================
     struct ZombieName {
@@ -124,6 +125,17 @@ namespace logic {
                    // overlap on the y-axis
                    top() < hitbox2.bottom() && bottom() > hitbox2.top();
         }
+    };
+
+    // SHOTS ============================================================================================
+    // What a ShooterPlant gives to WorldContext::spawnProjectile; the World makes a Projectile of it.
+    struct Shot {
+        int damage = 0;
+        int lane = 0;
+        ProjectileType type = ProjectileType::Normal;
+        float slowFactor = 1.0f;
+        int slowDuration = 0;
+        Vec2 position;
     };
 
 

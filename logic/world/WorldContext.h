@@ -24,6 +24,12 @@ public:
 
     // Makes a new sun at this position (a Sunflower producing). The World owns the Sun.
     virtual void spawnSun(Vec2 position) = 0;
+
+    // True if a (living) zombie is in this lane, to the right of x (a shooter only fires then).
+    [[nodiscard]] virtual bool hasZombieAhead(int lane, float x) = 0;
+
+    // Makes a new projectile from this shot (a ShooterPlant firing). The World owns the Projectile.
+    virtual void spawnProjectile(const Shot& shot) = 0;
 };
 
 } // namespace logic

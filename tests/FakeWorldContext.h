@@ -42,6 +42,27 @@ public:
         ++sunCount;
         lastSunPosition = position;
     }
+
+    // The test decides whether there is a zombie ahead; the fake remembers what it was asked.
+    bool zombieAhead = false;
+    int lastAskedLane = -1;
+    float lastAskedX = 0.0f;
+
+    bool hasZombieAhead(int lane, float x) override {
+        lastAskedLane = lane;
+        lastAskedX = x;
+        return zombieAhead;
+    }
+
+    // What spawnProjectile was called with.
+    int shotCount = 0;
+    logic::Shot lastShot;
+
+    // Doesn't make a Projectile: it only remembers the shot.
+    void spawnProjectile(const logic::Shot& shot) override {
+        ++shotCount;
+        lastShot = shot;
+    }
 };
 
 } // namespace tests

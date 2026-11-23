@@ -55,6 +55,16 @@ add_executable(pvz_test_sunflower TestSunflower.cpp)
 target_link_libraries(pvz_test_sunflower PRIVATE headless)
 add_test(NAME sunflower COMMAND pvz_test_sunflower)
 
+# PEASHOOTER TESTS =====================================================================================
+add_executable(pvz_test_peashooter TestPeashooter.cpp)
+target_link_libraries(pvz_test_peashooter PRIVATE headless)
+add_test(NAME peashooter COMMAND pvz_test_peashooter)
+
+# SNOWPEA TESTS ========================================================================================
+add_executable(pvz_test_snowpea TestSnowPea.cpp)
+target_link_libraries(pvz_test_snowpea PRIVATE headless)
+add_test(NAME snowpea COMMAND pvz_test_snowpea)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)
