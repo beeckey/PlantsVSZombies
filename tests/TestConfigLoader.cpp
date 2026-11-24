@@ -38,6 +38,11 @@ bool loadingFails(const std::string& path) {
 const std::string validZombies = R"("zombies": {
     "Basic": { "health": 270, "speed": 0.2, "bite_damage": 50, "bite_interval": 0.5, "reward": 100 } })";
 
+// Valid projectile, sun and lawn_mower sections: a file that should load needs these too.
+const std::string validSingleSections = R"("projectile": { "speed": 5.0 },
+    "sun": { "value": 25, "lifetime": 10.0, "fall_speed": 0.5 },
+    "lawn_mower": { "speed": 4.0 })";
+
 // The real config/stats.json; ctest runs this test from the project root.
 void testRealStatsFile() {
     Stats stats;
@@ -178,7 +183,7 @@ void testPoleVaultingWithoutWalkSpeed() {
 
 // A Basic zombie doesn't need those keys: the file loads.
 void testBasicWithoutSpecialKeys() {
-    const std::string path = writeTempFile("pvz_basic_only.json", "{ " + validPlants + ", " + validZombies + " }");
+    const std::string path = writeTempFile("pvz_basic_only.json", "{ " + validPlants + ", " + validZombies + ", " + validSingleSections + " }");
     check(!loadingFails(path), "Basic without walk_speed or angry keys loads");
 }
 
@@ -208,12 +213,79 @@ void testMissingPlantsSection() {
 
 // Sanity check for the helper: a file with valid zombies and a valid plant loads.
 void testValidSmallFile() {
-    const std::string path = writeTempFile("pvz_valid_small.json", "{ " + validZombies + R"(, "plants": {
+    const std::string path = writeTempFile("pvz_valid_small.json", "{ " + validZombies + ", " + validSingleSections + R"(, "plants": {
         "WallNut": { "cost": 50, "cooldown": 30.0, "health": 4000 } } })");
     check(!loadingFails(path), "small valid file loads");
 }
 
+// PROJECTILE, SUN AND LAWN MOWER ===================================================================
+
+// The single sections of the real config/stats.json, converted like the zombies and plants.
+void testRealSingleSections() {
+    Stats stats;
+    try {
+        stats = ConfigLoader::loadStats("config/stats.json");
+    } catch (const std::exception& error) {
+        check(false, std::string("loading config/stats.json: ") + error.what());
+        return;
+    }
+    check(almostEqual(stats.projectile.speed, logic::cellsPerSecondToWorldPerTick(5.0f), 0.0000001f),
+          "projectile speed: 5 cells/s converted");
+    check(stats.sun.value == 25, "sun value");
+    check(stats.sun.lifetime == 600, "sun lifetime: 10 s = 600 ticks");
+    check(almostEqual(stats.sun.fallSpeed, logic::cellsPerSecondToWorldPerTick(0.5f), 0.0000001f),
+          "sun fall speed: 0.5 cells/s converted");
+    check(almostEqual(stats.lawnMower.speed, logic::cellsPerSecondToWorldPerTick(4.0f), 0.0000001f),
+          "lawn mower speed: 4 cells/s converted");
+}
+
+// A lifetime that isn't a whole number of seconds is still converted correctly.
+void testSunLifetimeNotWholeSeconds() {
+    const std::string path = writeTempFile("pvz_sun_lifetime.json", "{ " + validPlants + ", " + validZombies + R"(,
+        "projectile": { "speed": 5.0 },
+        "sun": { "value": 25, "lifetime": 2.5, "fall_speed": 0.5 },
+        "lawn_mower": { "speed": 4.0 } })");
+    try {
+        const Stats stats = ConfigLoader::loadStats(path);
+        check(stats.sun.lifetime == 150, "sun lifetime 2.5 s = 150 ticks");
+    } catch (const std::exception& error) {
+        check(false, std::string("loading a sun lifetime of 2.5: ") + error.what());
+    }
+}
+
+// Every single section and every field in it is required.
+void testMissingSingleSections() {
+    const std::string start = "{ " + validPlants + ", " + validZombies + ", ";
+    const std::string projectile = R"("projectile": { "speed": 5.0 })";
+    const std::string sun = R"("sun": { "value": 25, "lifetime": 10.0, "fall_speed": 0.5 })";
+    const std::string mower = R"("lawn_mower": { "speed": 4.0 })";
+
+    check(loadingFails(writeTempFile("pvz_no_projectile.json", start + sun + ", " + mower + " }")),
+          "no projectile section");
+    check(loadingFails(writeTempFile("pvz_no_sun.json", start + projectile + ", " + mower + " }")),
+          "no sun section");
+    check(loadingFails(writeTempFile("pvz_no_mower.json", start + projectile + ", " + sun + " }")),
+          "no lawn_mower section");
+
+    check(loadingFails(writeTempFile("pvz_no_projectile_speed.json",
+              start + R"("projectile": { }, )" + sun + ", " + mower + " }")),
+          "projectile without speed");
+    check(loadingFails(writeTempFile("pvz_no_sun_value.json",
+              start + projectile + R"(, "sun": { "lifetime": 10.0, "fall_speed": 0.5 }, )" + mower + " }")),
+          "sun without value");
+    check(loadingFails(writeTempFile("pvz_no_sun_lifetime.json",
+              start + projectile + R"(, "sun": { "value": 25, "fall_speed": 0.5 }, )" + mower + " }")),
+          "sun without lifetime");
+    check(loadingFails(writeTempFile("pvz_no_sun_fall_speed.json",
+              start + projectile + R"(, "sun": { "value": 25, "lifetime": 10.0 }, )" + mower + " }")),
+          "sun without fall_speed");
+    check(loadingFails(writeTempFile("pvz_no_mower_speed.json",
+              start + projectile + ", " + sun + R"(, "lawn_mower": { } })")),
+          "lawn_mower without speed");
+}
+
 } // namespace
+
 
 int main() {
     testRealStatsFile();
@@ -233,5 +305,8 @@ int main() {
     testMissingPlantCost();
     testMissingPlantsSection();
     testValidSmallFile();
+    testRealSingleSections();
+    testSunLifetimeNotWholeSeconds();
+    testMissingSingleSections();
     return tests::result();
 }

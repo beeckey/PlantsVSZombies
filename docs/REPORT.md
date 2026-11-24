@@ -27,6 +27,22 @@ See `CLASS-DIAGRAMS.md` for the diagrams. Briefly explain here why you made thes
 - The identifiers from the configuration (`"Basic"`, `"PoleVaulting"`, ...) are translated to `ZombieType` through one table, used in both directions, so adding a zombie means adding one line.
 - `reward` is not stored in `Zombie`: the score looks it up per type, so a zombie doesn't need to know anything about points.
 - `onArmourLost()` is an empty virtual hook in `Zombie`; the Newspaper Zombie overrides it to become enraged.
+- `onReachPlant()` is a virtual function that returns the next state: a normal zombie starts eating, the Pole Vaulter (while it has its pole) starts vaulting. So `WalkingState` never needs to know which zombie it is.
+
+### States
+
+- A state's `update()` returns the next state (or `nullptr`), and only `Zombie::update()` replaces the state. A state never replaces itself, because that would destroy the object that is still running.
+- `kill()` only marks the zombie dead. `Zombie::update()` switches to `DyingState` before the state update (killed from outside since the last update: a pea, a mower, another zombie's explosion) and after it (killed during its own update, e.g. by a Potato Mine it touched). A dead zombie therefore never takes another step or bite.
+- The vault moves the zombie in 60 equal steps to just left of the plant. The landing spot is computed once, on the first tick of the vault, and only stored as a number, so the vault also finishes when the plant dies halfway.
+
+### Plants and the world
+
+- Entities only talk to the world through the `WorldContext` interface (`plantInFrontOf`, `explode`, `spawnSun`, `hasZombieAhead`, `spawnProjectile`). `World` implements it; the tests use `FakeWorldContext`, which only remembers what it was asked. This way every plant is tested without a `World`.
+- A plant never makes another entity itself: the Sunflower asks `spawnSun(position)` and a shooter gives a `Shot` (a small struct: position, lane, damage, kind of pea, slow) to `spawnProjectile`. The World lets the factory make the `Sun` or `Projectile`, so every model also gets its view.
+- Plants with a timer (Potato Mine, Cherry Bomb, Sunflower, shooters) all use one counter that counts down to 0 (`ticksUntil...`), and a dead plant does nothing in `update()`.
+- `ShooterPlant` uses the Template Method pattern: `update()` does the timer and the shooting for every shooter, and only `makeShot()` differs. `makeBasicShot()` fills in what every pea has in common; the SnowPea adds the slow.
+- `EatingState` calls `onZombieContact()` on the first tick of eating. That is how an armed Potato Mine explodes; for other plants it does nothing.
+- Explosions use one function, `explode(cell, radius)`: radius 0 for the Potato Mine (its own cell), radius 1 for the Cherry Bomb (the 3x3 around it).
 
 ### Build structure
 
@@ -47,16 +63,18 @@ Chosen so far:
 |---|---|
 | Damage is larger than the remaining armour | The rest of the damage goes on to health |
 | A slowed zombie is hit by another frozen pea | The slow starts again with its full duration |
+| Pole Vaulter reaches an armed Potato Mine | It vaults over it; the mine doesn't explode and stays armed for the next zombie. This follows from the design: a mine only explodes when a zombie starts eating it, and the Pole Vaulter never eats its first plant |
+| Duration of the vault (not in the config) | A fixed 60 ticks (1 second). A slow doesn't make it longer |
+| Slowed Newspaper Zombie becomes enraged | It becomes enraged as normal; its angry speed and bite interval are still affected by the slow until the slow wears off |
+| A shooter without a zombie in its lane | The fire timer only counts while a zombie is ahead, and pauses (doesn't reset) without one |
+| Pole Vaulter whose plant disappears just before the jump | No vault; it walks on at walking speed, without its pole |
 
 Still to choose and describe:
 
 | Situation | Chosen behaviour |
 |---|---|
-| Pole Vaulter reaches an armed Potato Mine | |
 | Pea passes through two Torchwoods | |
 | Frozen pea passes through two Torchwoods | |
-| Duration of the vault (not in the config) | |
-| Slowed Newspaper Zombie becomes enraged | |
 
 ## Extras and score
 

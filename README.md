@@ -42,8 +42,23 @@ Every test file in `tests/` is its own executable, so `ctest` shows one test per
 |---|---|---|
 | `rect` | `tests/TestRect.cpp` | The edges of `Rect` and `intersects` |
 | `entitymodel` | `tests/TestEntityModel.cpp` | Position, alive at start, and the hitbox of `EntityModel` |
+| `types` | `tests/TestTypes.cpp` | Name tables and unit conversions in `Types.h` |
+| `zombie` | `tests/TestZombie.cpp` | Walking, slow, damage and armour, the states (Walking, Eating, Dying) and touching a plant |
+| `newspaper` | `tests/TestNewspaperZombie.cpp` | Becoming angry when the newspaper is destroyed |
+| `polevaulting` | `tests/TestPoleVaultingZombie.cpp` | The vault (fixed 60 ticks), losing the pole, jumping over an armed Potato Mine |
+| `plant` | `tests/TestPlant.cpp` | The base `Plant` class |
+| `wallnut` | `tests/TestWallNut.cpp` | The Wall-nut |
+| `potatomine` | `tests/TestPotatoMine.cpp` | Arming and exploding on contact |
+| `cherrybomb` | `tests/TestCherryBomb.cpp` | The fuse and the 3x3 explosion |
+| `sunflower` | `tests/TestSunflower.cpp` | First sun and sun interval |
+| `peashooter` | `tests/TestPeashooter.cpp` | The fire timer (only with a zombie ahead) and the normal pea |
+| `snowpea` | `tests/TestSnowPea.cpp` | The frozen pea with its slow |
+| `lawn` | `tests/TestLawn.cpp` | The grid of plants and the cell/world conversions |
+| `configloader` | `tests/TestConfigLoader.cpp` | Reading `config/stats.json` and rejecting wrong files |
 
-The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`. A test file returns the number of failed checks, so `ctest` fails when it isn't 0.
+The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots).
+
+A test file returns the number of failed checks, so `ctest` fails when it isn't 0.
 
 ## Project structure
 
@@ -53,7 +68,7 @@ The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`. A test
 | `headless/` | The `headless` library and the `pvz_headless` executable |
 | `gui/` | The SFML representation and the `game` executable |
 | `tests/` | The tests, one executable per file |
-| `config/` | `stats.json` with the statistics of plants and zombies (zombies only for now) |
+| `config/` | `stats.json` with the statistics of plants and zombies |
 | `levels/` | The level files |
 | `replays/` | The replays, with their expected output |
 | `assets/` | Fonts and sprites |

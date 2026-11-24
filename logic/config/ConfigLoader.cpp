@@ -18,6 +18,7 @@ namespace logic {
         //step 2: parse
         nlohmann::json data = nlohmann::json::parse(file);
 
+        // ZOMBIE =====================================================================================
         //step 3: loop through zombie shi
         for (const auto& [name, values] : data.at("zombies").items()) {
             //step 3.1: name to type
@@ -60,22 +61,23 @@ namespace logic {
         }
 
 
-        //step 3: loop through plant shi
+        // PLANT ======================================================================================
+        //step 4: loop through plant shi
         for (const auto& [name, values] : data.at("plants").items()) {
-            //step 3.1: name to type
+            //step 4.1: name to type
             std::optional<PlantType> type = plantTypeFromName(name);
             if (!type) {
                 throw std::runtime_error("Unknown plant: " + name);
             }
-            //step 3.2: make empty PlantStats
+            //step 4.2: make empty PlantStats
             PlantStats plant;
 
-            //step 3.3: read required fields
+            //step 4.3: read required fields
             plant.health = values.at("health").get<int>();
             plant.cost = values.at("cost").get<int>();
             plant.cooldown = secondsToTicks(values.at("cooldown").get<float>());
 
-            //step 3.4: plant-specific fields (required for that type)
+            //step 4.4: plant-specific fields (required for that type)
             switch (*type) {
                 case PlantType::Sunflower:
                     plant.firstSun = secondsToTicks(values.at("first_sun").get<float>());
@@ -104,10 +106,23 @@ namespace logic {
                     break;   // nothing extra
             }
 
-            //step 3.5: place in map
+            //step 4.5: place in map
             stats.plants[*type] = plant;
         }
 
+        // PROJECTILE =================================================================================
+        //step 5: one speed for every kind of pea (no types, so no loop)
+        stats.projectile.speed = cellsPerSecondToWorldPerTick(data.at("projectile").at("speed").get<float>());
+
+        // SUN ========================================================================================
+        //step 6: value, fall speed and lifetime
+        stats.sun.value = data.at("sun").at("value").get<int>();
+        stats.sun.fallSpeed = cellsPerSecondToWorldPerTick(data.at("sun").at("fall_speed").get<float>());
+        stats.sun.lifetime = secondsToTicks(data.at("sun").at("lifetime").get<float>());
+
+        // LAWN MOWER =================================================================================
+        //step 7: speed
+        stats.lawnMower.speed = cellsPerSecondToWorldPerTick(data.at("lawn_mower").at("speed").get<float>());
         return stats;
     }
 

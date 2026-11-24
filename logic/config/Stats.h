@@ -46,10 +46,27 @@ namespace logic {
         float damageMultiplier = 1.0f;
     };
 
+    struct ProjectileStats {
+        float speed = 0.0f;
+    };
+
+    struct SunStats {
+        int value = 0;
+        int lifetime = 0;
+        float fallSpeed = 0.0f;
+    };
+
+    struct LawnMowerStats {
+        float speed = 0.0f;
+    };
+
 
     struct Stats {
         std::map<ZombieType, ZombieStats> zombies;
         std::map<PlantType, PlantStats> plants;
+        ProjectileStats projectile;
+        SunStats sun;
+        LawnMowerStats lawnMower;
 
     };
 } // namespace logic
