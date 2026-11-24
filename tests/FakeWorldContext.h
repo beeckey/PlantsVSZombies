@@ -2,6 +2,7 @@
 #define PVZ_TESTS_FAKEWORLDCONTEXT_H
 
 #include "logic/model/Plant.h"
+#include "logic/model/Zombie.h"
 #include "logic/world/WorldContext.h"
 
 namespace tests {
@@ -62,6 +63,30 @@ public:
     void spawnProjectile(const logic::Shot& shot) override {
         ++shotCount;
         lastShot = shot;
+    }
+
+    // The zombie every projectile hits; nullptr means nothing to hit. Like plantInFrontOf,
+    // it doesn't look at positions: the test decides.
+    logic::Zombie* zombie = nullptr;
+
+    // Like the real World: only a living zombie counts.
+    logic::Zombie* zombieHitBy(const logic::Projectile& /*projectile*/) override {
+        if (zombie == nullptr || zombie->isDead()) {
+            return nullptr;
+        }
+        return zombie;
+    }
+
+    // The plant every projectile flies through; nullptr means none.
+    // (A separate member from `plant`, so zombie tests and projectile tests don't get in each other's way.)
+    logic::Plant* passedPlant = nullptr;
+
+    // Like the real World: only a living plant counts.
+    logic::Plant* plantPassedBy(const logic::Projectile& /*projectile*/) override {
+        if (passedPlant == nullptr || passedPlant->isDead()) {
+            return nullptr;
+        }
+        return passedPlant;
     }
 };
 

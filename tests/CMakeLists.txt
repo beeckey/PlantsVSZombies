@@ -65,6 +65,16 @@ add_executable(pvz_test_snowpea TestSnowPea.cpp)
 target_link_libraries(pvz_test_snowpea PRIVATE headless)
 add_test(NAME snowpea COMMAND pvz_test_snowpea)
 
+# PROJECTILE TESTS =====================================================================================
+add_executable(pvz_test_projectile TestProjectile.cpp)
+target_link_libraries(pvz_test_projectile PRIVATE headless)
+add_test(NAME projectile COMMAND pvz_test_projectile)
+
+# TORCHWOOD TESTS ======================================================================================
+add_executable(pvz_test_torchwood TestTorchwood.cpp)
+target_link_libraries(pvz_test_torchwood PRIVATE headless)
+add_test(NAME torchwood COMMAND pvz_test_torchwood)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)

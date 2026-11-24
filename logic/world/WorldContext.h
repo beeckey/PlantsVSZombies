@@ -7,6 +7,7 @@ namespace logic {
 
 class Plant;
 class Zombie;
+class Projectile;
 
 // What entities may ask the world during their update. World implements it;
 // the tests use a fake one. More functions follow (spawnProjectile, spawnSun, ...).
@@ -30,6 +31,15 @@ public:
 
     // Makes a new projectile from this shot (a ShooterPlant firing). The World owns the Projectile.
     virtual void spawnProjectile(const Shot& shot) = 0;
+
+    // The (living) zombie this projectile hits right now, or nullptr: a zombie in the same lane whose
+    // hitbox overlaps the projectile. Several overlap -> the leftmost one; same x -> the one that
+    // came on the lawn first (first in the World's list), so replays always give the same result.
+    [[nodiscard]] virtual Zombie* zombieHitBy(const Projectile& projectile) = 0;
+
+    // The (living) plant this projectile flies through right now, or nullptr:
+    // a plant in the same lane whose hitbox overlaps the projectile.
+    [[nodiscard]] virtual Plant* plantPassedBy(const Projectile& projectile) = 0;
 };
 
 } // namespace logic
