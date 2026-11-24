@@ -24,7 +24,7 @@ int destroyedPlants = 0;
 // Plant is abstract, so the tests need a small subclass.
 class TestPlant : public Plant {
 public:
-    explicit TestPlant(Cell cell) : Plant(Lawn::cellToWorld(cell), 0.2f, 0.3f, cell, makeStats()) {}
+    explicit TestPlant(Cell cell) : Plant(logic::PlantType::WallNut, Lawn::cellToWorld(cell), 0.2f, 0.3f, cell, makeStats()) {}
     ~TestPlant() override { ++destroyedPlants; }
 
     void update(logic::WorldContext& /*context*/) override {}

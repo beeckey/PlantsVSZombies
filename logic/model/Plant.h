@@ -14,6 +14,7 @@ class Plant : public EntityModel {
 public:
     void takeDamage(int damage);
     [[nodiscard]] Cell getCell() const;
+    [[nodiscard]] PlantType getType() const;
 
     // Called when a zombie touches this plant (PotatoMine explodes). Does nothing by default.
     virtual void onZombieContact(WorldContext& context);
@@ -21,10 +22,14 @@ public:
     virtual void onPeaPass(Projectile& projectile);
 
 protected: // only subclasses make a Plant
-    Plant(Vec2 position, float width, float height, Cell cell, const PlantStats& stats);
+    // type: which plant this is, given by the subclass itself (a Peashooter is always a Peashooter).
+    Plant(PlantType type, Vec2 position, float width, float height, Cell cell, const PlantStats& stats);
 
     Cell cell;
     int health = 0;
+
+private:
+    PlantType type = PlantType::Sunflower;
 };
 
 } // namespace logic

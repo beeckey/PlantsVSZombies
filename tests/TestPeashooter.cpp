@@ -111,9 +111,15 @@ void testDeadDoesNotShoot() {
     check(context.shotCount == 0, "a dead Peashooter doesn't shoot");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makePeashooter().getType() == logic::PlantType::Peashooter, "a Peashooter (through ShooterPlant) knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testNoZombieNoShot();
     testAsksOwnLane();
     testShootsEveryInterval();

@@ -13,7 +13,7 @@ public:
     void update(WorldContext& context) override;
 
 protected: // only subclasses make a ShooterPlant
-    ShooterPlant(Vec2 position, float width, float height, Cell cell, const PlantStats& stats);
+    ShooterPlant(PlantType type, Vec2 position, float width, float height, Cell cell, const PlantStats& stats);
 
     // The pea this plant fires: a normal one (Peashooter) or a frozen one (SnowPea).
     [[nodiscard]] virtual Shot makeShot() const = 0;

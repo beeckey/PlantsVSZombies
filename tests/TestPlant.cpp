@@ -21,7 +21,7 @@ PlantStats makeStats(int health) {
 // Plant is abstract (update is pure virtual), so the tests need a small subclass.
 class TestPlant : public logic::Plant {
 public:
-    TestPlant(Cell cell, int health) : Plant(Vec2{0.1f, -0.4f}, 0.2f, 0.3f, cell, makeStats(health)) {}
+    TestPlant(Cell cell, int health) : Plant(logic::PlantType::WallNut, Vec2{0.1f, -0.4f}, 0.2f, 0.3f, cell, makeStats(health)) {}
 
     void update(logic::WorldContext& /*context*/) override {}
 };

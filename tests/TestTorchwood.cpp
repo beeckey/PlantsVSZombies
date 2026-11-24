@@ -106,7 +106,7 @@ void testThawedPeaDoesNotSlow() {
     zombieStats.health = 100;
     zombieStats.speed = 0.01f;
     zombieStats.biteInterval = 30;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, zombieStats);
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, zombieStats);
     context.zombie = &zombie;
 
     Torchwood torchwood = makeTorchwood(3);
@@ -184,7 +184,7 @@ void testIgniteBeforeHit() {
     ZombieStats zombieStats;
     zombieStats.health = 30; // a normal pea (20) wouldn't kill it, a fire pea (40) does
     zombieStats.speed = 0.01f;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, zombieStats);
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, zombieStats);
     Torchwood torchwood = makeTorchwood(3);
     context.passedPlant = &torchwood;
     context.zombie = &zombie;
@@ -194,9 +194,15 @@ void testIgniteBeforeHit() {
     check(zombie.isDead(), "ignited first, then hit for 40");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeTorchwood(3).getType() == logic::PlantType::Torchwood, "a Torchwood knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testDoesNothingByItself();
     testIgnitesNormalPea();
     testFirePeaStaysFire();

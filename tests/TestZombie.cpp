@@ -32,7 +32,7 @@ ZombieStats makeStats(int health, int armour) {
 // Plant is abstract, so the eating tests need a small subclass.
 class TestPlant : public Plant {
 public:
-    explicit TestPlant(int health) : Plant(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, makePlantStats(health)) {}
+    explicit TestPlant(int health) : Plant(logic::PlantType::WallNut, Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, makePlantStats(health)) {}
 
     void update(logic::WorldContext& /*context*/) override {}
 
@@ -47,7 +47,7 @@ private:
 // Counts how often onArmourLost is called, which can't be seen from outside a normal Zombie.
 class CountingZombie : public Zombie {
 public:
-    CountingZombie(int health, int armour) : Zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(health, armour)) {}
+    CountingZombie(int health, int armour) : Zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(health, armour)) {}
 
     int armourLostCount = 0;
 
@@ -58,7 +58,7 @@ protected:
 };
 
 void testConstructor() {
-    const Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 3, makeStats(100, 0));
+    const Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 3, makeStats(100, 0));
     check(zombie.getLane() == 3, "lane");
     check(zombie.getBiteDamage() == 50, "bite damage");
     check(almostEqual(zombie.getPosition().x, 0.5f), "start x");
@@ -68,7 +68,7 @@ void testConstructor() {
 // Every update is one tick: x decreases by speed.
 void testWalking() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
 
     for (int tick = 0; tick < 10; ++tick) {
         zombie.update(context);
@@ -80,7 +80,7 @@ void testWalking() {
 // Slowed for 4 ticks at half speed, then normal speed again.
 void testSlowStops() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.applySlow(0.5f, 4);
 
     for (int tick = 0; tick < 4; ++tick) {
@@ -96,7 +96,7 @@ void testSlowStops() {
 
 // move(distance) moves exactly that far: speed and slow don't matter (used for the vault).
 void testMoveDistanceIgnoresSlow() {
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.move(0.1f);
     check(almostEqual(zombie.getPosition().x, 0.4f), "move(distance) moves that distance");
 
@@ -109,7 +109,7 @@ void testMoveDistanceIgnoresSlow() {
 // A second slow starts the duration again.
 void testSlowRefresh() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.applySlow(0.5f, 2);
     zombie.update(context);
     zombie.applySlow(0.5f, 2);
@@ -119,7 +119,7 @@ void testSlowRefresh() {
 }
 
 void testDamageWithoutArmour() {
-    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.takeDamage(99);
     check(!zombie.isDead(), "alive with 1 health");
     zombie.takeDamage(1);
@@ -127,7 +127,7 @@ void testDamageWithoutArmour() {
 }
 
 void testOverkill() {
-    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.takeDamage(150);
     check(zombie.isDead(), "dead below 0 health");
 }
@@ -182,7 +182,7 @@ void testNoArmourNeverLost() {
 
 // Explosions and lawn mowers kill regardless of health and armour.
 void testKill() {
-    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(1000, 1000));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(1000, 1000));
     zombie.kill(DeathCause::Explosion);
     check(zombie.isDead(), "killed despite health and armour");
 }
@@ -191,14 +191,14 @@ void testKill() {
 
 // A new zombie always starts walking.
 void testStartsWalking() {
-    const Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    const Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     check(zombie.getStateName() == "Walking", "starts in Walking");
 }
 
 // A walking zombie stays walking while nothing happens.
 void testStaysWalking() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     for (int tick = 0; tick < 5; ++tick) {
         zombie.update(context);
     }
@@ -209,7 +209,7 @@ void testStaysWalking() {
 // kill() only marks the zombie dead; the switch to Dying happens in the next update.
 void testKillGoesToDying() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.kill(DeathCause::LawnMower);
     zombie.update(context);
     check(zombie.getStateName() == "Dying", "Dying after kill");
@@ -218,7 +218,7 @@ void testKillGoesToDying() {
 // Dying from damage also switches to Dying, not only kill.
 void testDamageGoesToDying() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.takeDamage(100);
     zombie.update(context);
     check(zombie.getStateName() == "Dying", "Dying after lethal damage");
@@ -226,7 +226,7 @@ void testDamageGoesToDying() {
 
 // Damage that isn't lethal keeps the zombie walking.
 void testDamageKeepsWalking() {
-    Zombie zombie(Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.takeDamage(99);
     check(zombie.getStateName() == "Walking", "still Walking with 1 health");
 }
@@ -234,7 +234,7 @@ void testDamageKeepsWalking() {
 // A dying zombie doesn't move and never leaves Dying.
 void testDyingDoesNotMove() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.kill(DeathCause::Explosion);
     for (int tick = 0; tick < 10; ++tick) {
         zombie.update(context);
@@ -246,7 +246,7 @@ void testDyingDoesNotMove() {
 // The update right after kill() must not walk one more step first.
 void testNoStepAfterKill() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 0, makeStats(100, 0));
     zombie.kill(DeathCause::Plant);
     zombie.update(context);
     check(almostEqual(zombie.getPosition().x, 0.5f), "no step in the update after kill");
@@ -261,7 +261,7 @@ void testTouchingPlantStartsEating() {
     tests::FakeWorldContext context;
     TestPlant plant(300);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     zombie.update(context);
     check(zombie.getStateName() == "Eating", "Eating after touching a plant");
@@ -278,7 +278,7 @@ void testFirstBiteAfterInterval() {
     tests::FakeWorldContext context;
     TestPlant plant(50); // one bite kills it
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     zombie.update(context); // starts eating
     for (int tick = 0; tick < 29; ++tick) {
@@ -294,7 +294,7 @@ void testBitesEveryInterval() {
     tests::FakeWorldContext context;
     TestPlant plant(300);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     zombie.update(context); // starts eating
     for (int tick = 0; tick < 5 * 30 + 29; ++tick) {
@@ -310,7 +310,7 @@ void testWalksOnAfterEating() {
     tests::FakeWorldContext context;
     TestPlant plant(50);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     for (int tick = 0; tick < 31; ++tick) {
         zombie.update(context);
@@ -328,7 +328,7 @@ void testPlantRemovedWhileEating() {
     tests::FakeWorldContext context;
     TestPlant plant(300);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     for (int tick = 0; tick < 10; ++tick) {
         zombie.update(context);
@@ -344,7 +344,7 @@ void testDyingWhileEating() {
     tests::FakeWorldContext context;
     TestPlant plant(50);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     for (int tick = 0; tick < 10; ++tick) {
         zombie.update(context);
@@ -363,7 +363,7 @@ void testKilledWhileEatingWhenPlantDies() {
     tests::FakeWorldContext context;
     TestPlant plant(50);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     zombie.update(context); // starts eating
     check(zombie.getStateName() == "Eating", "eating");
@@ -380,7 +380,7 @@ void testKilledWhileEatingWhenPlantDies() {
 // The bite interval is divided by the slow factor while slowed.
 void testSlowedBiteInterval() {
     tests::FakeWorldContext context;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
     check(zombie.getBiteInterval() == 30, "bite interval 30 without slow");
 
     zombie.applySlow(0.5f, 5);
@@ -397,7 +397,7 @@ void testSlowedZombieBitesSlower() {
     tests::FakeWorldContext context;
     TestPlant plant(50);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
     zombie.applySlow(0.5f, 1000);
 
     zombie.update(context); // starts eating
@@ -414,7 +414,7 @@ void testSlowWearsOffWhileEating() {
     tests::FakeWorldContext context;
     TestPlant plant(100000);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
     zombie.applySlow(0.5f, 20);
 
     for (int tick = 0; tick < 20; ++tick) {
@@ -435,7 +435,7 @@ void testSlowWearsOffWhileEating() {
 // Counts how often a zombie touches it, which a normal plant doesn't show.
 class ContactCountingPlant : public Plant {
 public:
-    explicit ContactCountingPlant(int health) : Plant(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, makePlantStats(health)) {}
+    explicit ContactCountingPlant(int health) : Plant(logic::PlantType::WallNut, Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{2, 6}, makePlantStats(health)) {}
 
     void update(logic::WorldContext& /*context*/) override {}
     void onZombieContact(logic::WorldContext& /*context*/) override { ++contacts; }
@@ -476,7 +476,7 @@ void testContactOnce() {
     tests::FakeWorldContext context;
     ContactCountingPlant plant(1000);
     context.plant = &plant;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     zombie.update(context); // Walking -> Eating, no contact yet
     check(plant.contacts == 0, "no contact while switching to Eating");
@@ -494,7 +494,7 @@ void testContactAgainAfterWalking() {
     ContactCountingPlant first(50);  // one bite kills it
     ContactCountingPlant second(50);
     context.plant = &first;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     for (int tick = 0; tick < 32; ++tick) {
         zombie.update(context);
@@ -512,7 +512,7 @@ void testEatsUnarmedMine() {
     tests::FakeWorldContext context;
     logic::PotatoMine mine = makeMine(1000);
     context.plant = &mine;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     for (int tick = 0; tick < 200; ++tick) {
         zombie.update(context);
@@ -526,7 +526,7 @@ void testArmedMineExplodes() {
     tests::FakeWorldContext context;
     logic::PotatoMine mine = makeMine(0);
     context.plant = &mine;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
 
     zombie.update(context); // Walking -> Eating
     zombie.update(context); // contact: boom
@@ -542,7 +542,7 @@ void testKilledByMineIsDying() {
     KillingContext context;
     logic::PotatoMine mine = makeMine(0);
     context.plant = &mine;
-    Zombie zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
+    Zombie zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeStats(100, 0));
     context.victim = &zombie;
 
     zombie.update(context); // Walking -> Eating
@@ -556,10 +556,18 @@ void testKilledByMineIsDying() {
     check(almostEqual(zombie.getPosition().x, x), "doesn't walk on");
 }
 
+// A Zombie keeps the type it was made with (the identifier for its events).
+void testType() {
+    const Zombie basic(logic::ZombieType::Basic, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 0));
+    const Zombie cone(logic::ZombieType::Conehead, Vec2{}, 0.1f, 0.3f, 0, makeStats(100, 50));
+    check(basic.getType() == logic::ZombieType::Basic, "a Basic zombie knows its type");
+    check(cone.getType() == logic::ZombieType::Conehead, "a Conehead (plain Zombie class) knows its type");
+}
+
 } // namespace
 
-
 int main() {
+    testType();
     testConstructor();
     testWalking();
     testSlowStops();

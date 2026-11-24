@@ -3,8 +3,9 @@
 
 namespace logic {
 
+
 Sunflower::Sunflower(Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
-    : Plant(position, width, height, cell, stats), ticksUntilSun(stats.firstSun),
+    : Plant(PlantType::Sunflower, position, width, height, cell, stats), ticksUntilSun(stats.firstSun),
     sunInterval(stats.sunInterval){
 }
 

@@ -6,9 +6,9 @@
 
 namespace logic {
 
-Zombie::Zombie(Vec2 position, float width, float height, int lane, const ZombieStats& stats) : EntityModel(position, width, height),
+Zombie::Zombie(ZombieType type, Vec2 position, float width, float height, int lane, const ZombieStats& stats) : EntityModel(position, width, height),
     speed(stats.speed), health(stats.health), armour(stats.armour),
-    biteDamage(stats.biteDamage), lane(lane), biteInterval(stats.biteInterval),
+    biteDamage(stats.biteDamage), lane(lane), biteInterval(stats.biteInterval), type(type),
     state(std::make_unique<WalkingState>())
     {
 }
@@ -83,6 +83,10 @@ int Zombie::getBiteDamage() const {
 }
 
 void Zombie::onArmourLost() {
+}
+
+ZombieType Zombie::getType() const {
+    return type;
 }
 
 int Zombie::getLane() const {

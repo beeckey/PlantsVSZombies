@@ -65,9 +65,15 @@ void testZombieContactDoesNothing() {
     check(context.explosionCount == 0, "no explosion on contact");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeWallNut().getType() == logic::PlantType::WallNut, "a WallNut knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testConstructor();
     testUpdateDoesNothing();
     testTakesManyBites();

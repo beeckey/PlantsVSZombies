@@ -84,9 +84,15 @@ void testFuseZero() {
     check(context.explosionCount == 1, "fuse 0: explodes on the first update");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeBomb().getType() == logic::PlantType::CherryBomb, "a CherryBomb knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testStartsAlive();
     testExplodesAfterFuseTime();
     testExplosionArea();

@@ -2,8 +2,9 @@
 
 namespace logic {
 
+
 WallNut::WallNut(Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
-    : Plant(position, width, height, cell, stats) {
+    : Plant(PlantType::WallNut, position, width, height, cell, stats) {
 }
 
 void WallNut::update(WorldContext& context) {

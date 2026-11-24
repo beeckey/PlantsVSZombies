@@ -101,9 +101,15 @@ void testStaysAliveAndNoExplosion() {
     check(context.explosionCount == 0, "no explosion");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeSunflower().getType() == logic::PlantType::Sunflower, "a Sunflower knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testNoSunAtStart();
     testFirstSun();
     testSunInterval();

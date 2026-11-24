@@ -3,8 +3,8 @@
 
 namespace logic {
 
-ShooterPlant::ShooterPlant(Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
-    : Plant(position, width, height, cell, stats), damage(stats.damage),
+ShooterPlant::ShooterPlant(PlantType type, Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
+    : Plant(type, position, width, height, cell, stats), damage(stats.damage),
     ticksUntilShot(stats.fireInterval), fireInterval(stats.fireInterval){
 }
 

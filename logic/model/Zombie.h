@@ -14,7 +14,8 @@ class ZombieState;
 
 class Zombie : public EntityModel {
 public:
-    Zombie(Vec2 position, float width, float height, int lane, const ZombieStats& stats);
+    // type: which zombie this is (Basic, Conehead, ...), for the events (Score, trace, views).
+    Zombie(ZombieType type, Vec2 position, float width, float height, int lane, const ZombieStats& stats);
     ~Zombie() override;
 
     void update(WorldContext& context) override;
@@ -34,6 +35,7 @@ public:
     // Ticks between two bites, slow included (divided by the slow factor).
     [[nodiscard]] int getBiteInterval() const;
     [[nodiscard]] int getLane() const;
+    [[nodiscard]] ZombieType getType() const;
 
 protected:
     virtual void onArmourLost();
@@ -47,6 +49,7 @@ protected:
     int biteInterval = 0; //amount of ticks between 2 bites
 
 private:
+    ZombieType type = ZombieType::Basic;
     std::unique_ptr<ZombieState> state;
 };
 

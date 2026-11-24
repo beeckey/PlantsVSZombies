@@ -3,8 +3,9 @@
 
 namespace logic {
 
+
 CherryBomb::CherryBomb(Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
-    : Plant(position, width, height, cell, stats), ticksUntilExplosion(stats.fuseTime) {
+    : Plant(PlantType::CherryBomb, position, width, height, cell, stats), ticksUntilExplosion(stats.fuseTime){
 }
 
 void CherryBomb::update(WorldContext& context) {

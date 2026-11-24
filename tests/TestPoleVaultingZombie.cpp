@@ -40,7 +40,7 @@ PoleVaultingZombie makeZombie() {
 // Centre x 0.4, width 0.2: hitbox from 0.3 to 0.5, so it overlaps the zombie.
 class TestPlant : public Plant {
 public:
-    explicit TestPlant(int health) : Plant(Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{1, 6}, makePlantStats(health)) {}
+    explicit TestPlant(int health) : Plant(logic::PlantType::WallNut, Vec2{0.4f, 0.2f}, 0.2f, 0.3f, Cell{1, 6}, makePlantStats(health)) {}
 
     void update(logic::WorldContext& /*context*/) override {}
 
@@ -277,10 +277,15 @@ void testArmedMineAfterVaultExplodes() {
     check(mine.isDead(), "the mine is gone");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeZombie().getType() == logic::ZombieType::PoleVaulting, "a PoleVaulting zombie knows its type");
+}
+
 } // namespace
 
-
 int main() {
+    testType();
     testRunsWithPole();
     testStartsVaulting();
     testLandsAfterVault();

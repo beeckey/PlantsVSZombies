@@ -3,8 +3,9 @@
 
 namespace logic {
 
+
 Torchwood::Torchwood(Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
-    : Plant(position, width, height, cell, stats), damageMultiplier(stats.damageMultiplier) {
+    : Plant(PlantType::Torchwood, position, width, height, cell, stats), damageMultiplier(stats.damageMultiplier) {
 }
 
 void Torchwood::update(WorldContext& context) {

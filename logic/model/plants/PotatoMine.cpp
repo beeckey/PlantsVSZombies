@@ -3,8 +3,9 @@
 
 namespace logic {
 
+
 PotatoMine::PotatoMine(Vec2 position, float width, float height, Cell cell, const PlantStats& stats)
-    : Plant(position, width, height, cell, stats), ticksUntilArmed(stats.armTime) {
+    : Plant(PlantType::PotatoMine, position, width, height, cell, stats), ticksUntilArmed(stats.armTime) {
 }
 
 void PotatoMine::update(WorldContext& context) {

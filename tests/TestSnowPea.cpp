@@ -76,9 +76,15 @@ void testEveryShotFrozen() {
     check(context.lastShot.slowDuration == 30, "the 10th pea carries the slow too");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeSnowPea().getType() == logic::PlantType::SnowPea, "a SnowPea (through ShooterPlant) knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testSharesShooterTimer();
     testFrozenShot();
     testEveryShotFrozen();

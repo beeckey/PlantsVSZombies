@@ -95,9 +95,15 @@ void testContactWhileArmed() {
     check(mine.isDead(), "the mine is gone after exploding");
 }
 
+// The subclass passes its own type: no one has to tell it what it is.
+void testType() {
+    check(makeMine().getType() == logic::PlantType::PotatoMine, "a PotatoMine knows its type");
+}
+
 } // namespace
 
 int main() {
+    testType();
     testStartsUnarmed();
     testArmsAfterArmTime();
     testStaysArmed();

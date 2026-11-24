@@ -59,7 +59,7 @@ ZombieStats makeZombieStats() {
 }
 
 Zombie makeZombie() {
-    return Zombie(Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeZombieStats());
+    return Zombie(logic::ZombieType::Basic, Vec2{0.5f, 0.2f}, 0.1f, 0.3f, 2, makeZombieStats());
 }
 
 // The Shot's data ends up in the projectile.
