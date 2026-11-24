@@ -10,6 +10,11 @@ add_executable(pvz_test_entitymodel TestEntityModel.cpp)
 target_link_libraries(pvz_test_entitymodel PRIVATE headless)
 add_test(NAME entitymodel COMMAND pvz_test_entitymodel)
 
+# SUBJECT / OBSERVER TESTS =============================================================================
+add_executable(pvz_test_subject TestSubject.cpp)
+target_link_libraries(pvz_test_subject PRIVATE headless)
+add_test(NAME subject COMMAND pvz_test_subject)
+
 # TYPES TESTS ==========================================================================================
 add_executable(pvz_test_types TestTypes.cpp)
 target_link_libraries(pvz_test_types PRIVATE headless)
