@@ -167,7 +167,7 @@ namespace {
         // SUN ========================================================================================
         //step 6: value, fall speed and lifetime
         const nlohmann::json& sun = readObject(data, "sun", fileName, "");
-        stats.sun.fallSpeed = cellsPerSecondToWorldPerTick(readFloat(sun, "fall_speed", fileName, "sun"));
+        stats.sun.fallSpeed = verticalCellsPerSecondToWorldPerTick(readFloat(sun, "fall_speed", fileName, "sun"));
         stats.sun.lifetime = secondsToTicks(readFloat(sun, "lifetime", fileName, "sun"));
         stats.sun.value = readInt(sun, "value", fileName, "sun");
 

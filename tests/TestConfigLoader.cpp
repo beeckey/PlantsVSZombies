@@ -115,8 +115,9 @@ void testRealSingleSections() {
           "projectile speed: 5 cells/s converted");
     check(stats.sun.value == 25, "sun value");
     check(stats.sun.lifetime == 600, "sun lifetime: 10 s = 600 ticks");
-    check(almostEqual(stats.sun.fallSpeed, logic::cellsPerSecondToWorldPerTick(0.5f), 0.0000001f),
-          "sun fall speed: 0.5 cells/s converted");
+    // Sun falls vertically, so it is converted with the cell HEIGHT (2/5), not the width.
+    check(almostEqual(stats.sun.fallSpeed, 0.5f * (2.0f / 5.0f) / 60.0f, 0.0000001f),
+          "sun fall speed: 0.5 cells/s converted vertically");
     check(almostEqual(stats.lawnMower.speed, logic::cellsPerSecondToWorldPerTick(4.0f), 0.0000001f),
           "lawn mower speed: 4 cells/s converted");
 }

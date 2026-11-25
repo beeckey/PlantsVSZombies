@@ -86,6 +86,14 @@ void testSpeedConversion() {
     check(almostEqual(logic::cellsPerSecondToWorldPerTick(0.2f) * 2700.0f, 2.0f), "crossing the lawn");
 }
 
+// Vertical speeds (falling sun) use the cell height: 0.5 cells/s = 0.5 * (2/5) / 60 per tick.
+void testVerticalSpeedConversion() {
+    check(almostEqual(logic::verticalCellsPerSecondToWorldPerTick(0.5f), 0.5f * (2.0f / 5.0f) / 60.0f, 0.0000001f),
+          "vertical speed 0.5 cells/s");
+    // At 1 cell per second, a sun falls the 5 rows (2 world units) in 5 s = 300 ticks.
+    check(almostEqual(logic::verticalCellsPerSecondToWorldPerTick(1.0f) * 300.0f, 2.0f), "falling over the 5 rows");
+}
+
 void testSecondsToTicks() {
     check(logic::secondsToTicks(0.5f) == 30, "0.5 s");
     check(logic::secondsToTicks(0.25f) == 15, "0.25 s");
@@ -110,6 +118,7 @@ int main() {
     testCellEquality();
     testGridConstants();
     testSpeedConversion();
+    testVerticalSpeedConversion();
     testSecondsToTicks();
     return tests::result();
 }

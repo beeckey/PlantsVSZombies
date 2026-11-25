@@ -95,6 +95,11 @@ add_executable(pvz_test_torchwood TestTorchwood.cpp)
 target_link_libraries(pvz_test_torchwood PRIVATE headless)
 add_test(NAME torchwood COMMAND pvz_test_torchwood)
 
+# SUN TESTS ============================================================================================
+add_executable(pvz_test_sun TestSun.cpp)
+target_link_libraries(pvz_test_sun PRIVATE headless)
+add_test(NAME sun COMMAND pvz_test_sun)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)

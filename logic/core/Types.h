@@ -105,6 +105,11 @@ namespace logic {
         return cellsPerSecond * CELL_WIDTH / TICKS_PER_SECOND;
     }
 
+    inline float verticalCellsPerSecondToWorldPerTick(float cellsPerSecond) {
+        return cellsPerSecond * CELL_HEIGHT / TICKS_PER_SECOND;
+    }
+
+
     inline int secondsToTicks(float seconds) {
         return static_cast<int>(std::lround(seconds * TICKS_PER_SECOND));
     }
