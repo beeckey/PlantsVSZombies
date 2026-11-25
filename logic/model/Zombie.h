@@ -39,6 +39,8 @@ public:
 
 protected:
     virtual void onArmourLost();
+    // EntityModel's event (type, x, y) + identifier (zombieName(type)) and lane.
+    [[nodiscard]] Event makeEvent(EventType eventType) const override;
     float speed = 0.0f;
     int health = 0;
     int armour = 0;

@@ -42,6 +42,7 @@ Every test file in `tests/` is its own executable, so `ctest` shows one test per
 |---|---|---|
 | `rect` | `tests/TestRect.cpp` | The edges of `Rect` and `intersects` |
 | `entitymodel` | `tests/TestEntityModel.cpp` | Position, alive at start, and the hitbox of `EntityModel` |
+| `subject` | `tests/TestSubject.cpp` | The Observer pattern: every observer gets every event, a destroyed observer is skipped |
 | `types` | `tests/TestTypes.cpp` | Name tables and unit conversions in `Types.h` |
 | `zombie` | `tests/TestZombie.cpp` | Walking, slow, damage and armour, the states (Walking, Eating, Dying) and touching a plant |
 | `newspaper` | `tests/TestNewspaperZombie.cpp` | Becoming angry when the newspaper is destroyed |
@@ -53,10 +54,12 @@ Every test file in `tests/` is its own executable, so `ctest` shows one test per
 | `sunflower` | `tests/TestSunflower.cpp` | First sun and sun interval |
 | `peashooter` | `tests/TestPeashooter.cpp` | The fire timer (only with a zombie ahead) and the normal pea |
 | `snowpea` | `tests/TestSnowPea.cpp` | The frozen pea with its slow |
+| `projectile` | `tests/TestProjectile.cpp` | Moving, hitting a zombie (damage and slow) and leaving the lawn |
+| `torchwood` | `tests/TestTorchwood.cpp` | Lighting a pea, thawing a frozen pea, and once per Torchwood |
 | `lawn` | `tests/TestLawn.cpp` | The grid of plants and the cell/world conversions |
-| `configloader` | `tests/TestConfigLoader.cpp` | Reading `config/stats.json` and rejecting wrong files |
+| `configloader` | `tests/TestConfigLoader.cpp` | Reading `config/stats.json` and rejecting wrong files with a `ConfigError` (file + key) |
 
-The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots).
+The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots, which zombie a pea hits, which plant it passes).
 
 A test file returns the number of failed checks, so `ctest` fails when it isn't 0.
 

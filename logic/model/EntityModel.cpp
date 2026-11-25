@@ -27,4 +27,12 @@ bool EntityModel::isDead() const {
     return dead;
 }
 
+Event EntityModel::makeEvent(EventType eventType) const {
+    Event event;
+    event.type = eventType;
+    event.x = position.x; event.y = position.y;
+    return event;
+
+}
+
 } // namespace logic

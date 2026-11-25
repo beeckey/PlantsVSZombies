@@ -15,20 +15,30 @@ Zombie::Zombie(ZombieType type, Vec2 position, float width, float height, int la
 
 Zombie::~Zombie() = default;
 
+//       update: remember the old name at the start, compare at the end. Careful: the name is a string_view
+//       to a literal ("Walking"), so comparing two of them compares the text.
 void Zombie::update(WorldContext& context) {
+    Event eventStateChanged = makeEvent(EventType::StateChanged);
     if (dead and state->getName() != "Dying") {
         state = std::make_unique<DyingState>();
+        eventStateChanged.identifier = state -> getName();
+        notifyObservers(eventStateChanged);
     }
     std::unique_ptr<ZombieState> next = state->update(*this, context);
     if (next) {
         state = std::move(next);
+        eventStateChanged.identifier = state -> getName();
+        notifyObservers(eventStateChanged);
     }
     if (dead and state->getName() != "Dying") {
         state = std::make_unique<DyingState>();
+        eventStateChanged.identifier = state -> getName();
+        notifyObservers(eventStateChanged);
     }
 
     if (slowTicksLeft) {
         slowTicksLeft -= 1;
+        if (!slowTicksLeft){notifyObservers(makeEvent(EventType::SlowEnded));}
     }
 }
 
@@ -39,32 +49,52 @@ void Zombie::move() {
     else {
         position.x -= speed;
     }
+    notifyObservers(makeEvent(EventType::Moved));
 }
 
 void Zombie::move(float distance) { //only called when vaulting to avoid 'slow jump'
     position.x -= distance;
+    notifyObservers(makeEvent(EventType::Moved));
 }
 
+//       Order: Damaged/ArmourLost first, Died (through kill) last, so a view never gets an event after Died.
 void Zombie::takeDamage(int damage) {
+    if (dead) {return;}
+    Event eventArmourLost = makeEvent(EventType::ArmourLost);
+    Event eventDamaged = makeEvent(EventType::Damaged);
+
     if (armour == 0) {health -= damage;}
     else if (armour > damage){armour -= damage;}
-    else if (armour == damage){armour = 0; onArmourLost();}
+    else if (armour == damage) {
+        armour = 0; onArmourLost();
+        eventArmourLost.value = health;
+        notifyObservers(eventArmourLost);
+    }
     else if (armour < damage) {
         damage -= armour;
         armour = 0;
         health -= damage;
         onArmourLost();
+        eventArmourLost.value = health;
+        notifyObservers(eventArmourLost);
     }
+    eventDamaged.value = health;
+    notifyObservers(eventDamaged);
     if (health <= 0){kill(DeathCause::Plant);}
 }
 
 void Zombie::kill(DeathCause cause) {
+    if (isDead()){return;}
     dead = true;
+    Event event = makeEvent(EventType::Died);
+    event.cause = cause;
+    notifyObservers(event);
 }
 
 void Zombie::applySlow(float factor, int ticks) {
     slowTicksLeft = ticks;
     slowFactor = factor;
+    notifyObservers(makeEvent(EventType::SlowStarted));
 }
 
 std::unique_ptr<ZombieState> Zombie::onReachPlant() {
@@ -76,6 +106,14 @@ int Zombie::getBiteInterval() const {
         return static_cast<int>(std::lround(biteInterval / slowFactor));
     }
     return biteInterval;
+}
+
+Event Zombie::makeEvent(EventType eventType) const {
+    Event event = EntityModel::makeEvent(eventType);
+    event.lane = lane;
+    event.identifier = zombieName(type);
+    return event;
+    //       (zombieName of the member 'type') and lane, return it.
 }
 
 int Zombie::getBiteDamage() const {

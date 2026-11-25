@@ -25,6 +25,11 @@ add_executable(pvz_test_zombie TestZombie.cpp)
 target_link_libraries(pvz_test_zombie PRIVATE headless)
 add_test(NAME zombie COMMAND pvz_test_zombie)
 
+# ZOMBIE EVENT TESTS ===================================================================================
+add_executable(pvz_test_zombieevents TestZombieEvents.cpp)
+target_link_libraries(pvz_test_zombieevents PRIVATE headless)
+add_test(NAME zombieevents COMMAND pvz_test_zombieevents)
+
 # NEWSPAPER ZOMBIE TESTS ===============================================================================
 add_executable(pvz_test_newspaper TestNewspaperZombie.cpp)
 target_link_libraries(pvz_test_newspaper PRIVATE headless)

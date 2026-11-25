@@ -26,6 +26,7 @@ See `CLASS-DIAGRAMS.md` for the diagrams. Briefly explain here why you made thes
 - `ZombieStats` holds the converted stats of one zombie type; `Stats` maps every `ZombieType` to its `ZombieStats`.
 - The identifiers from the configuration (`"Basic"`, `"PoleVaulting"`, ...) are translated to `ZombieType` through one table, used in both directions, so adding a zombie means adding one line.
 - `reward` is not stored in `Zombie`: the score looks it up per type, so a zombie doesn't need to know anything about points.
+- `Zombie` and `Plant` know their type (`ZombieType` / `PlantType`), given as the first constructor parameter. A subclass passes its own type (a Peashooter is always a Peashooter), so nobody can make a Peashooter that says it is a Sunflower. The type is what the events send as identifier.
 - `onArmourLost()` is an empty virtual hook in `Zombie`; the Newspaper Zombie overrides it to become enraged.
 - `onReachPlant()` is a virtual function that returns the next state: a normal zombie starts eating, the Pole Vaulter (while it has its pole) starts vaulting. So `WalkingState` never needs to know which zombie it is.
 
@@ -42,7 +43,14 @@ See `CLASS-DIAGRAMS.md` for the diagrams. Briefly explain here why you made thes
 - Plants with a timer (Potato Mine, Cherry Bomb, Sunflower, shooters) all use one counter that counts down to 0 (`ticksUntil...`), and a dead plant does nothing in `update()`.
 - `ShooterPlant` uses the Template Method pattern: `update()` does the timer and the shooting for every shooter, and only `makeShot()` differs. `makeBasicShot()` fills in what every pea has in common; the SnowPea adds the slow.
 - `EatingState` calls `onZombieContact()` on the first tick of eating. That is how an armed Potato Mine explodes; for other plants it does nothing.
+- A pea (`Projectile`) remembers the last column it passed, so one Torchwood only changes it once, however many ticks the pea is inside it. `onPeaPass()` is an empty virtual hook in `Plant` that only the Torchwood overrides.
 - Explosions use one function, `explode(cell, radius)`: radius 0 for the Potato Mine (its own cell), radius 1 for the Cherry Bomb (the 3x3 around it).
+
+### Observer and errors
+
+- `Subject` keeps `weak_ptr`s to its observers: a model never keeps its view alive. An observer that is gone is skipped and removed. `notifyObservers` is `protected`, because only the subject decides when something happened.
+- There is one `Event` struct with an `EventType` and every field an event may need, instead of a class per event. Fields that don't apply keep a default (`-1` means "not applicable").
+- Errors derive from `PvzError` (which derives from `std::runtime_error`). `ConfigLoader` throws a `ConfigError` with the file and the full key path, e.g. `config/stats.json: plants.WallNut.cost: must not be negative`. It also rejects invalid JSON and a file that misses one of the zombies or plants.
 
 ### Build structure
 
@@ -68,13 +76,10 @@ Chosen so far:
 | Slowed Newspaper Zombie becomes enraged | It becomes enraged as normal; its angry speed and bite interval are still affected by the slow until the slow wears off |
 | A shooter without a zombie in its lane | The fire timer only counts while a zombie is ahead, and pauses (doesn't reset) without one |
 | Pole Vaulter whose plant disappears just before the jump | No vault; it walks on at walking speed, without its pole |
-
-Still to choose and describe:
-
-| Situation | Chosen behaviour |
-|---|---|
-| Pea passes through two Torchwoods | |
-| Frozen pea passes through two Torchwoods | |
+| Pea passes through two Torchwoods | The first one lights it (damage x multiplier), the second does nothing: a fire pea stays a fire pea, so the damage is multiplied only once |
+| Frozen pea passes through a Torchwood | It thaws into a normal pea (no slow anymore), it doesn't become fire in the same Torchwood |
+| Frozen pea passes through two Torchwoods | The first thaws it, the second lights it |
+| Several zombies overlap a pea | The pea hits the leftmost one; on a tie, the one that spawned first |
 
 ## Extras and score
 
