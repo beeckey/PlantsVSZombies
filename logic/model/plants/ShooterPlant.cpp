@@ -14,6 +14,7 @@ void ShooterPlant::update(WorldContext& context) {
     ticksUntilShot --;
     if (ticksUntilShot <= 0) {
         context.spawnProjectile(makeShot());
+        notifyObservers(makeEvent(EventType::Shot));
         ticksUntilShot = fireInterval;
     }
 }

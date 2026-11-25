@@ -19,6 +19,7 @@ struct Event {
     float y = 0.0f;
     int value = 0;                        // a number: health left, sun value, column, ...
     int lane = -1;                        // which lane, -1 = not about a lane
+    int column = -1;
     int entityId = -1;                    // which entity (the sun id), -1 = none
     DeathCause cause = DeathCause::Plant; // why it died (only for Died)
 };

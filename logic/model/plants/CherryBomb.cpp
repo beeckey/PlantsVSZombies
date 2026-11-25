@@ -13,7 +13,8 @@ void CherryBomb::update(WorldContext& context) {
     ticksUntilExplosion --;
     if (ticksUntilExplosion <= 0) {
         context.explode(cell, 1);
-        dead = true;
+        notifyObservers(makeEvent(EventType::Exploded));
+        kill();
     }
 }
 

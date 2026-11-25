@@ -45,6 +45,11 @@ add_executable(pvz_test_plant TestPlant.cpp)
 target_link_libraries(pvz_test_plant PRIVATE headless)
 add_test(NAME plant COMMAND pvz_test_plant)
 
+# PLANT EVENT TESTS ====================================================================================
+add_executable(pvz_test_plantevents TestPlantEvents.cpp)
+target_link_libraries(pvz_test_plantevents PRIVATE headless)
+add_test(NAME plantevents COMMAND pvz_test_plantevents)
+
 # WALLNUT TESTS ========================================================================================
 add_executable(pvz_test_wallnut TestWallNut.cpp)
 target_link_libraries(pvz_test_wallnut PRIVATE headless)

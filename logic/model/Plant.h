@@ -13,6 +13,8 @@ class Projectile;
 class Plant : public EntityModel {
 public:
     void takeDamage(int damage);
+    // The only place where a plant dies: eaten, exploded itself, or (later) shoveled. Sends Died, only once.
+    void kill();
     [[nodiscard]] Cell getCell() const;
     [[nodiscard]] PlantType getType() const;
 
@@ -24,6 +26,9 @@ public:
 protected: // only subclasses make a Plant
     // type: which plant this is, given by the subclass itself (a Peashooter is always a Peashooter).
     Plant(PlantType type, Vec2 position, float width, float height, Cell cell, const PlantStats& stats);
+
+    // EntityModel's event (type, x, y) + identifier (plantName(type)), lane (row) and column.
+    [[nodiscard]] Event makeEvent(EventType eventType) const override;
 
     Cell cell;
     int health = 0;
