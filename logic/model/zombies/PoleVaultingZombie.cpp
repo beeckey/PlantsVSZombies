@@ -4,7 +4,6 @@
 
 namespace logic {
 
-//       itself doesn't get a type parameter: a PoleVaulting zombie always is one)
 
 PoleVaultingZombie::PoleVaultingZombie(Vec2 position, float width, float height, int lane, const ZombieStats& stats)
     : Zombie(ZombieType::PoleVaulting, position, width, height, lane, stats), walkSpeed(stats.walkSpeed) {

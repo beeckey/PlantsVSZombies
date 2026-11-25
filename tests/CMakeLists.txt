@@ -85,6 +85,11 @@ add_executable(pvz_test_projectile TestProjectile.cpp)
 target_link_libraries(pvz_test_projectile PRIVATE headless)
 add_test(NAME projectile COMMAND pvz_test_projectile)
 
+# PROJECTILE EVENT TESTS ===============================================================================
+add_executable(pvz_test_projectileevents TestProjectileEvents.cpp)
+target_link_libraries(pvz_test_projectileevents PRIVATE headless)
+add_test(NAME projectileevents COMMAND pvz_test_projectileevents)
+
 # TORCHWOOD TESTS ======================================================================================
 add_executable(pvz_test_torchwood TestTorchwood.cpp)
 target_link_libraries(pvz_test_torchwood PRIVATE headless)

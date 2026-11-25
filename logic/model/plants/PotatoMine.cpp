@@ -8,7 +8,6 @@ PotatoMine::PotatoMine(Vec2 position, float width, float height, Cell cell, cons
     : Plant(PlantType::PotatoMine, position, width, height, cell, stats), ticksUntilArmed(stats.armTime) {
 }
 
-//       so the view can show the armed mine.
 void PotatoMine::update(WorldContext& context) {
     if (not isArmed()) {
         ticksUntilArmed --;

@@ -79,6 +79,20 @@ namespace logic {
         return "";
     }
 
+    // PROJECTILE NAMES (only for the events: the config never names a pea) ===========================
+    // The name of a kind of pea ("Normal", "Frozen", "Fire"), so a view knows which sprite to show.
+    inline std::string_view projectileName(ProjectileType type) {
+        switch (type) {
+            case ProjectileType::Normal:
+                return "Normal";
+            case ProjectileType::Fire:
+                return "Fire";
+            case ProjectileType::Frozen:
+                return "Frozen";
+        }
+        return "";
+    }
+
     // GRID AND TIME CONSTANTS ==========================================================================
     inline constexpr int TICKS_PER_SECOND = 60;
     inline constexpr int COLUMNS = 9;

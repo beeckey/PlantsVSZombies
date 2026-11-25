@@ -13,8 +13,9 @@ Projectile::Projectile(Vec2 position, float width, float height, const Shot& sho
 void Projectile::update(WorldContext& context) {
     if (isDead()){return;}
     position.x += speed; //+ is to the right
+    notifyObservers(makeEvent(EventType::Moved));
     if (getHitbox().left() > 1.0f) {
-        dead = true;
+        kill();
         return;
     }
     Plant* plant = context.plantPassedBy(*this);
@@ -29,7 +30,7 @@ void Projectile::update(WorldContext& context) {
         if (type == ProjectileType::Frozen) {
             zombie -> applySlow(slowFactor, slowDuration);
         }
-        dead = true;
+        kill();
     }
 }
 
@@ -47,13 +48,28 @@ ProjectileType Projectile::getType() const {
 
 void Projectile::thaw() {
     type = ProjectileType::Normal;
+    notifyObservers(makeEvent(EventType::StateChanged));
     slowFactor = 1.0;
     slowDuration = 0;
 }
 
 void Projectile::ignite(float multiplier) {
     type = ProjectileType::Fire;
+    notifyObservers(makeEvent(EventType::StateChanged));
     damage = static_cast<int>(std::lround(damage * multiplier));
+}
+
+void Projectile::kill() {
+    if (isDead()){return;}
+    dead = true;
+    notifyObservers(makeEvent(EventType::Died));
+}
+
+Event Projectile::makeEvent(EventType eventType) const {
+    Event event = EntityModel::makeEvent(eventType);
+    event.identifier = projectileName(type);
+    event.lane = lane;
+    return event;
 }
 
 } // namespace logic

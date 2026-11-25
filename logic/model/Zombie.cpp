@@ -15,8 +15,6 @@ Zombie::Zombie(ZombieType type, Vec2 position, float width, float height, int la
 
 Zombie::~Zombie() = default;
 
-//       update: remember the old name at the start, compare at the end. Careful: the name is a string_view
-//       to a literal ("Walking"), so comparing two of them compares the text.
 void Zombie::update(WorldContext& context) {
     Event eventStateChanged = makeEvent(EventType::StateChanged);
     if (dead and state->getName() != "Dying") {
@@ -57,7 +55,6 @@ void Zombie::move(float distance) { //only called when vaulting to avoid 'slow j
     notifyObservers(makeEvent(EventType::Moved));
 }
 
-//       Order: Damaged/ArmourLost first, Died (through kill) last, so a view never gets an event after Died.
 void Zombie::takeDamage(int damage) {
     if (dead) {return;}
     Event eventArmourLost = makeEvent(EventType::ArmourLost);
@@ -113,7 +110,6 @@ Event Zombie::makeEvent(EventType eventType) const {
     event.lane = lane;
     event.identifier = zombieName(type);
     return event;
-    //       (zombieName of the member 'type') and lane, return it.
 }
 
 int Zombie::getBiteDamage() const {

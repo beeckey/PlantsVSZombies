@@ -25,7 +25,14 @@ public:
     // Becomes a fire pea: damage times multiplier.
     void ignite(float multiplier);
 
+protected:
+    // EntityModel's event (type, x, y) + identifier (projectileName(type)) and lane.
+    [[nodiscard]] Event makeEvent(EventType eventType) const override;
+
 private:
+    // The only place where a pea disappears: it hit a zombie or left the lawn. Sends Died, only once.
+    void kill();
+
     int damage = 0;
     int lane = 0;
     ProjectileType type = ProjectileType::Normal;
