@@ -126,3 +126,15 @@ add_test(NAME levelloader COMMAND pvz_test_levelloader WORKING_DIRECTORY ${PROJE
 add_executable(pvz_test_singletons TestSingletons.cpp)
 target_link_libraries(pvz_test_singletons PRIVATE headless)
 add_test(NAME singletons COMMAND pvz_test_singletons)
+
+# MODEL FACTORY TESTS ==================================================================================
+add_executable(pvz_test_modelfactory TestModelFactory.cpp)
+target_link_libraries(pvz_test_modelfactory PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME modelfactory COMMAND pvz_test_modelfactory WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# WORLD TESTS ==========================================================================================
+add_executable(pvz_test_world TestWorld.cpp)
+target_link_libraries(pvz_test_world PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME world COMMAND pvz_test_world WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
