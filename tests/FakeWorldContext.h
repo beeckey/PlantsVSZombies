@@ -5,6 +5,8 @@
 #include "logic/model/Zombie.h"
 #include "logic/world/WorldContext.h"
 
+#include <vector>
+
 namespace tests {
 
 // A WorldContext for tests: the test decides which plant the zombies touch.
@@ -87,6 +89,19 @@ public:
             return nullptr;
         }
         return passedPlant;
+    }
+
+    // The zombies every lawn mower touches; the test decides. Like the real World: only living ones.
+    std::vector<logic::Zombie*> mowedZombies;
+
+    std::vector<logic::Zombie*> zombiesHitBy(const logic::LawnMower& /*mower*/) override {
+        std::vector<logic::Zombie*> living;
+        for (logic::Zombie* zombie : mowedZombies) {
+            if (!zombie->isDead()) {
+                living.push_back(zombie);
+            }
+        }
+        return living;
     }
 };
 

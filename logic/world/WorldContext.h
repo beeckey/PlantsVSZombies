@@ -3,11 +3,14 @@
 
 #include "logic/core/Types.h"
 
+#include <vector>
+
 namespace logic {
 
 class Plant;
 class Zombie;
 class Projectile;
+class LawnMower;
 
 // What entities may ask the world during their update. World implements it;
 // the tests use a fake one. More functions follow (spawnProjectile, spawnSun, ...).
@@ -40,6 +43,10 @@ public:
     // The (living) plant this projectile flies through right now, or nullptr:
     // a plant in the same lane whose hitbox overlaps the projectile.
     [[nodiscard]] virtual Plant* plantPassedBy(const Projectile& projectile) = 0;
+
+    // Every (living) zombie this lawn mower touches right now: zombies in the same lane whose
+    // hitbox overlaps the mower. A list, because a mower kills all of them, not just the first.
+    [[nodiscard]] virtual std::vector<Zombie*> zombiesHitBy(const LawnMower& mower) = 0;
 };
 
 } // namespace logic

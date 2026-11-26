@@ -100,6 +100,11 @@ add_executable(pvz_test_sun TestSun.cpp)
 target_link_libraries(pvz_test_sun PRIVATE headless)
 add_test(NAME sun COMMAND pvz_test_sun)
 
+# LAWN MOWER TESTS =====================================================================================
+add_executable(pvz_test_lawnmower TestLawnMower.cpp)
+target_link_libraries(pvz_test_lawnmower PRIVATE headless)
+add_test(NAME lawnmower COMMAND pvz_test_lawnmower)
+
 # LAWN TESTS ===========================================================================================
 add_executable(pvz_test_lawn TestLawn.cpp)
 target_link_libraries(pvz_test_lawn PRIVATE headless)
