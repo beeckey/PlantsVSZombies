@@ -115,3 +115,9 @@ add_executable(pvz_test_configloader TestConfigLoader.cpp)
 target_link_libraries(pvz_test_configloader PRIVATE headless)
 # Runs from the project root, so the test can read config/stats.json
 add_test(NAME configloader COMMAND pvz_test_configloader WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# LEVEL LOADER TESTS ===================================================================================
+add_executable(pvz_test_levelloader TestLevelLoader.cpp)
+target_link_libraries(pvz_test_levelloader PRIVATE headless)
+# Runs from the project root, so the test can read levels/level1.json, ...
+add_test(NAME levelloader COMMAND pvz_test_levelloader WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})

@@ -44,17 +44,28 @@ namespace {
         return object.at(key).get<float>();
     }
 
-} // namespace
-    Stats ConfigLoader::loadStats(std::string_view path) {
-        Stats stats;
+    const nlohmann::json& readArray(const nlohmann::json& parent, const std::string& key,
+                                    const std::string& file, const std::string& parentPath) {
+        std::string path = joinPath(parentPath, key);
+        if (!parent.contains(key)) { throw ConfigError(file, path, "missing"); }
+        if (!parent.at(key).is_array()) { throw ConfigError(file, path, "must be an array"); }
+        return parent.at(key);
+    }
 
+    std::string readString(const nlohmann::json& object, const std::string& key,
+                           const std::string& file, const std::string& parentPath) {
+        std::string path = joinPath(parentPath, key);
+        if (!object.contains(key)) { throw ConfigError(file, path, "missing"); }
+        if (!object.at(key).is_string()) { throw ConfigError(file, path, "must be a string"); }
+        return object.at(key).get<std::string>();
+    }
+
+    nlohmann::json readJsonFile(const std::string& fileName) {
         //step 1: open file
-        const std::string fileName{path};   // name for errors
-        std::ifstream input{fileName};      // opened file (was: file)
+        std::ifstream input(fileName);
         if (!input) {
             throw ConfigError(fileName, "", "cannot open file");
         }
-
 
         //step 2: parse
         nlohmann::json data;
@@ -63,6 +74,17 @@ namespace {
         } catch (const nlohmann::json::parse_error& error) {
             throw ConfigError(fileName, "", std::string("invalid JSON: ") + error.what());
         }
+        return data;
+    }
+
+} // namespace
+    Stats ConfigLoader::loadStats(std::string_view path) {
+        Stats stats;
+
+        //step 1+2: open and parse the file
+        const std::string fileName{path};                  // name for errors
+        const nlohmann::json data = readJsonFile(fileName);
+
 
         // ZOMBIE =====================================================================================
         //step 3: loop through zombie shi
@@ -196,5 +218,83 @@ namespace {
         return stats;
     }
 
+    LevelConfig ConfigLoader::loadLevel(std::string_view path) {
+        // FILE =======================================================================================
+        //step 1: open and parse the file
+        const std::string fileName{path};                  // name for errors
+        const nlohmann::json data = readJsonFile(fileName);
+        LevelConfig level;                                 // filled in step by step, returned at the end
 
-} // namespace logic
+        // SUN ========================================================================================
+        //step 2: starting sun and sky sun interval (seconds -> ticks), neither may be negative
+        level.startingSun = readInt(data, "starting_sun", fileName, "");
+        level.skySunInterval = secondsToTicks(readFloat(data, "sky_sun_interval", fileName, ""));
+
+        if (level.startingSun < 0){throw ConfigError(fileName, "starting_sun", "must not be negative");}
+        if (level.skySunInterval < 0){throw ConfigError(fileName, "sky_sun_interval", "must not be negative");}
+
+        // PLANTS =====================================================================================
+        //step 3: the available plants, in the order of the seed packets. i is only there for the
+        //        error path ("plants[1]: unknown plant"), so the error says WHICH plant is wrong.
+        const nlohmann::json& plants = readArray(data, "plants", fileName, "");
+        for (std::size_t i = 0; i < plants.size(); ++i) {
+            const std::string plantPath = "plants[" + std::to_string(i) + "]";
+            if (!plants[i].is_string()) {throw ConfigError(fileName, plantPath,  "must be a string");}
+
+            std::optional<PlantType> type = plantTypeFromName(plants[i].get<std::string>());
+            if (!type) { throw ConfigError(fileName, plantPath, "unknown plant"); }
+            level.availablePlants.push_back(*type);
+        }
+
+        // WAVES ======================================================================================
+        //step 4: every wave: its time, then its zombies (step 5). A level has waves, a wave has zombies,
+        //        so there are two loops, one inside the other.
+        const nlohmann::json& waves = readArray(data, "waves", fileName, "");
+        for (std::size_t i = 0; i < waves.size(); ++i){
+            const std::string wavePath = "waves[" + std::to_string(i) + "]";
+            Wave wave;
+
+            //step 4.1: time (seconds -> ticks), not before the previous wave (= the last one added so far)
+            wave.time = secondsToTicks(readFloat(waves[i], "time", fileName, wavePath));
+
+            if (!level.waves.empty() && wave.time < level.waves.back().time) {
+                throw ConfigError(fileName, wavePath + ".time", "must not decrease");
+            }
+
+            // ZOMBIES OF THIS WAVE ===================================================================
+            //step 5: every zombie of the wave: its type and its lane
+            const nlohmann::json& zombies = readArray(waves[i], "zombies", fileName, wavePath);
+            for (std::size_t j = 0; j < zombies.size(); ++j) {
+                const std::string zombiePath = wavePath + ".zombies[" + std::to_string(j) + "]";
+                ZombieSpawn spawn;
+
+                //step 5.1: type: a known zombie name
+                std::optional<ZombieType> type = zombieTypeFromName(readString(zombies[j], "type", fileName, zombiePath));
+                if (!type) { throw ConfigError(fileName, zombiePath + ".type", "unknown zombie"); }
+                spawn.type = *type;
+
+
+                //step 5.2: lane: a whole number 0-4, or the text "random" (then the lane stays empty and the
+                //          World picks one with Random). Checked by hand: readInt/readString accept only one type.
+                const std::string lanePath = zombiePath + ".lane";
+                if (!zombies[j].contains("lane")) { throw ConfigError(fileName, lanePath, "missing"); }
+                const nlohmann::json& lane = zombies[j].at("lane");
+                if (lane.is_string() && lane.get<std::string>() == "random") {
+                    // nothing to do: spawn.lane stays empty = random
+                } else if (lane.is_number_integer() && lane.get<int>() >= 0 && lane.get<int>() < ROWS) {
+                    spawn.lane = lane.get<int>();
+                } else {
+                    throw ConfigError(fileName, lanePath, "must be 0-4 or \"random\"");
+                }
+
+                wave.zombies.push_back(spawn);
+            }
+            level.waves.push_back(wave);
+        }
+
+
+        return level;
+    }
+
+
+}// namespace logic
