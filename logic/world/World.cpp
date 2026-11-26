@@ -25,6 +25,111 @@ void World::attachObservers(EntityModel& entity) const {
     }
 }
 
+// WORLDCONTEXT =======================================================================================
+
+Plant* World::plantInFrontOf(const Zombie& zombie) {
+    for (int column = COLUMNS - 1; column >= 0; --column) {
+        Plant* plant = lawn.plantAt(Cell{zombie.getLane(), column});
+        if (plant != nullptr and !plant->isDead() and plant->getHitbox().intersects(zombie.getHitbox())) {
+            return plant;
+        }
+    }
+    return nullptr;
+}
+
+void World::explode(Cell center, int radius) {
+    for (const std::unique_ptr<Zombie>& zombie : zombies) {
+        std::optional<Cell> cell = Lawn::worldToCell(zombie -> getPosition());
+        if (cell and std::abs(cell -> row - center.row ) <= radius and
+            std::abs(cell -> column - center.column) <= radius and !zombie->isDead() ) {
+            zombie -> kill(DeathCause::Explosion);
+        }
+    }
+}
+
+void World::spawnSun(Vec2 position) { //used for sunflower lol
+    addSun(position, position.y);
+}
+
+bool World::hasZombieAhead(int lane, float x) {
+    for (const std::unique_ptr<Zombie>& zombie : zombies) {
+        if (!zombie -> isDead() and zombie -> getLane() == lane and zombie -> getPosition().x > x and
+            zombie -> getHitbox().left() < 1.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void World::spawnProjectile(const Shot& shot) {
+    std::unique_ptr<Projectile> projectile = factory -> createProjectile(shot);
+    attachObservers(*projectile);
+    pendingProjectiles.push_back(std::move(projectile));
+}
+
+Zombie* World::zombieHitBy(const Projectile& projectile) {
+    Zombie* hit = nullptr;
+    for (const std::unique_ptr<Zombie>& zombie : zombies) {
+        if (zombie->isDead() or zombie->getLane() != projectile.getLane()
+            or !zombie->getHitbox().intersects(projectile.getHitbox())) {
+            continue;
+            }
+        if (hit == nullptr or zombie->getPosition().x < hit->getPosition().x) {
+            hit = zombie.get();
+        }
+    }
+    return hit;
+}
+
+Plant* World::plantPassedBy(const Projectile& projectile) {
+    for (int column = COLUMNS - 1; column >= 0; --column) {
+        Plant* plant = lawn.plantAt(Cell{projectile.getLane(), column});
+        if (plant != nullptr and !plant->isDead() and plant->getHitbox().intersects(projectile.getHitbox())) {
+            return plant;
+        }
+    }
+    return nullptr;
+}
+
+std::vector<Zombie*> World::zombiesHitBy(const LawnMower& mower) {
+    int lane = mower.getLane();
+    std::vector<Zombie*> hitZombies;
+    for (const std::unique_ptr<Zombie>& zombie : zombies) {
+        if (zombie -> isDead()){continue;}
+        if (zombie -> getLane() == lane and
+            zombie -> getHitbox().intersects(mower.getHitbox())) {
+            hitZombies.push_back(zombie.get());
+        }
+    }
+    return hitZombies;
+}
+
+// PRIVATE HELPERS ====================================================================================
+
+void World::addSun(Vec2 position, float landingY) {
+    std::unique_ptr<Sun> sun = factory -> createSun(nextSunId, position, landingY);
+    attachObservers(*sun );
+    pendingSuns.push_back(std::move(sun));
+    Event event;
+    event.type = EventType::SunCreated;
+    event.identifier = "Sun";
+    event.entityId = nextSunId;
+    event.x = position.x;
+    event.y = position.y;
+    notifyObservers(event);
+    nextSunId ++;
+}
+
+void World::addNewEntities() {
+    for (std::unique_ptr<Projectile>& projectile : pendingProjectiles) {
+        projectiles.push_back(std::move(projectile));
+    }
+    for (std::unique_ptr<Sun>& sun : pendingSuns) {
+        suns.push_back(std::move(sun));
+    }
+    pendingProjectiles.clear(), pendingSuns.clear();
+}
+
 int World::getTick() const {
     return tick;
 }

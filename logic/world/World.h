@@ -10,6 +10,7 @@
 #include "logic/model/Sun.h"
 #include "logic/model/Zombie.h"
 #include "logic/world/Lawn.h"
+#include "logic/world/WorldContext.h"
 
 #include <memory>
 #include <vector>
@@ -17,10 +18,10 @@
 namespace logic {
 
 // One level being played. The World owns every entity (the plants through the Lawn), runs the ticks
-// in a fixed order and resolves how entities meet. It makes entities only through the AbstractFactory,
+// in a fixed order and resolves how entities meet: it is the WorldContext the entities ask their questions. It makes entities only through the AbstractFactory,
 // so it never knows about views. It is a Subject itself, for the events of the level as a whole.
 // A new World is made for every level.
-class World : public Subject {
+class World : public Subject, public WorldContext {
 public:
     World(std::shared_ptr<const Stats> stats, const LevelConfig& level, std::shared_ptr<AbstractFactory> factory);
 
@@ -32,7 +33,25 @@ public:
 
     [[nodiscard]] int getTick() const;
 
+    // WORLDCONTEXT: what entities ask during their update (see WorldContext.h for the exact rules).
+    // Only living entities count: a dead (or dying) zombie or plant is never touched, hit or eaten.
+    [[nodiscard]] Plant* plantInFrontOf(const Zombie& zombie) override;
+    void explode(Cell center, int radius) override;
+    void spawnSun(Vec2 position) override;
+    [[nodiscard]] bool hasZombieAhead(int lane, float x) override;
+    void spawnProjectile(const Shot& shot) override;
+    [[nodiscard]] Zombie* zombieHitBy(const Projectile& projectile) override;
+    [[nodiscard]] Plant* plantPassedBy(const Projectile& projectile) override;
+    [[nodiscard]] std::vector<Zombie*> zombiesHitBy(const LawnMower& mower) override;
+
 private:
+    // Makes a sun with the next id (one counter for sky and Sunflower sun), gives it the observers,
+    // puts it in the waiting list and sends SunCreated. Used by spawnSun now and by the sky sun later.
+    void addSun(Vec2 position, float landingY);
+    // Moves the entities made during this tick (waiting lists) into the real lists. Called at the end
+    // of a tick, so nothing new moves in the tick it was made, and no list changes while it is looped over.
+    void addNewEntities();
+
     // Gives a new entity every observer of addObserverToAll. Called once for every entity the World makes.
     void attachObservers(EntityModel& entity) const;
 
@@ -46,6 +65,9 @@ private:
     std::vector<std::unique_ptr<LawnMower>> lawnMowers;
     std::vector<std::weak_ptr<Observer>> entityObservers;
     int tick = 0;
+    std::vector<std::unique_ptr<Projectile>> pendingProjectiles;
+    std::vector<std::unique_ptr<Sun>> pendingSuns;
+    int nextSunId = 0;
 
 };
 
