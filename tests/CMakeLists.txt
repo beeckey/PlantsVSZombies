@@ -121,3 +121,8 @@ add_executable(pvz_test_levelloader TestLevelLoader.cpp)
 target_link_libraries(pvz_test_levelloader PRIVATE headless)
 # Runs from the project root, so the test can read levels/level1.json, ...
 add_test(NAME levelloader COMMAND pvz_test_levelloader WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# SINGLETON TESTS (Random, Stopwatch) ==================================================================
+add_executable(pvz_test_singletons TestSingletons.cpp)
+target_link_libraries(pvz_test_singletons PRIVATE headless)
+add_test(NAME singletons COMMAND pvz_test_singletons)
