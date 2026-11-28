@@ -1,9 +1,10 @@
 #include "logic/world/World.h"
+#include "logic/util/Random.h"
 
 namespace logic {
 
 World::World(std::shared_ptr<const Stats> stats, const LevelConfig& level, std::shared_ptr<AbstractFactory> factory)
-    : stats{std::move(stats)}, level{level}, factory{std::move(factory)} {
+    : stats{std::move(stats)}, level{level}, waveSpawner{level.waves}, factory{std::move(factory)}{
     for (int lane = 0; lane < ROWS; ++lane) {
         lawnMowers.push_back(this -> factory->createLawnMower(lane));
     }
@@ -29,7 +30,7 @@ void World::attachObservers(EntityModel& entity) const {
 
 void World::update() {
     // 0. player actions      (comes with the seed bank)
-    // 1. waves               (comes with the WaveSpawner)
+    spawnWaves();           // 1.
     // 2. sky sun
     updatePlants();         // 3.
     updateProjectiles();    // 4. before the zombies: a zombie that dies now doesn't bite
@@ -42,6 +43,29 @@ void World::update() {
     addNewEntities();
     // 11. level cleared?
     tick += 1;
+}
+
+void World::spawnWaves() {
+    for (const ZombieSpawn& spawn : waveSpawner.spawnsAt(tick)) {
+        int lane = 0;
+        if (spawn.lane.has_value()) {
+            lane = *spawn.lane;
+        }
+        else {
+            lane = Random::getInstance().getInt(0, ROWS - 1);
+        }
+
+        std::unique_ptr<Zombie> zombie = factory -> createZombie(spawn.type, lane);
+        attachObservers(*zombie);
+        Event event;
+        event.type = EventType::ZombieSpawned;
+        event.identifier = zombieName(spawn.type);
+        event.lane = lane;
+        event.x = zombie -> getPosition().x;
+        event.y = zombie -> getPosition().y;
+        notifyObservers(event);
+        zombies.push_back(std::move(zombie));
+    }
 }
 
 void World::updatePlants() {

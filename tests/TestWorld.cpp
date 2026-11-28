@@ -5,17 +5,22 @@
 #include "logic/model/LawnMower.h"
 #include "logic/model/Projectile.h"
 #include "logic/model/Sun.h"
+#include "logic/model/Zombie.h"
+#include "logic/util/Random.h"
+#include "logic/world/Lawn.h"
 #include "logic/world/World.h"
 #include "tests/RecordingObserver.h"
 #include "tests/TestHelpers.h"
 
 #include <exception>
+#include <optional>
 #include <memory>
 #include <string>
 #include <vector>
 
 using logic::EventType;
 using logic::LevelConfig;
+using logic::Lawn;
 using logic::World;
 using tests::check;
 using tests::RecordingObserver;
@@ -32,7 +37,9 @@ public:
         return real.createPlant(type, cell);
     }
     std::unique_ptr<logic::Zombie> createZombie(logic::ZombieType type, int lane) override {
-        return real.createZombie(type, lane);
+        std::unique_ptr<logic::Zombie> zombie = real.createZombie(type, lane);
+        zombies.push_back(zombie.get());
+        return zombie;
     }
     std::unique_ptr<logic::Projectile> createProjectile(const logic::Shot& shot) override {
         std::unique_ptr<logic::Projectile> projectile = real.createProjectile(shot);
@@ -51,6 +58,7 @@ public:
     }
 
     std::vector<logic::LawnMower*> mowers;
+    std::vector<logic::Zombie*> zombies; // careful: a pointer is dangling once the World removed that zombie
     std::vector<logic::Projectile*> projectiles;
     std::vector<logic::Sun*> suns;
 
@@ -293,6 +301,239 @@ void testMowerDrivesAndIsRemoved() {
     check(trace->count(EventType::Moved) == moves, "once removed it doesn't move anymore");
 }
 
+// WAVES ============================================================================================
+
+logic::ZombieSpawn spawn(logic::ZombieType type, std::optional<int> lane) {
+    logic::ZombieSpawn result;
+    result.type = type;
+    result.lane = lane;
+    return result;
+}
+
+LevelConfig levelWith(std::vector<logic::Wave> waves) {
+    LevelConfig level;
+    level.waves = std::move(waves);
+    return level;
+}
+
+logic::Wave wave(int time, std::vector<logic::ZombieSpawn> zombies) {
+    logic::Wave result;
+    result.time = time;
+    result.zombies = std::move(zombies);
+    return result;
+}
+
+// A wave comes at its tick, through the factory, with ZombieSpawned (type, lane, where).
+void testWaveComes() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWith({wave(2, {spawn(logic::ZombieType::Conehead, 3)})}), setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+
+    world.update(); // tick 0
+    world.update(); // tick 1
+    check(trace->count(EventType::ZombieSpawned) == 0, "before its time: no zombie");
+    world.update(); // tick 2
+    check(trace->count(EventType::ZombieSpawned) == 1, "at its tick: ZombieSpawned");
+    check(setup.factory->zombies.size() == 1, "made through the factory");
+    if (trace->count(EventType::ZombieSpawned) == 1) {
+        const logic::Event& spawned = trace->first(EventType::ZombieSpawned);
+        check(spawned.identifier == "Conehead" && spawned.lane == 3, "the Conehead in lane 3");
+        check(tests::almostEqual(spawned.y, Lawn::cellToWorld(logic::Cell{3, 0}).y), "in the middle of row 3");
+        check(spawned.x > 1.0f, "it enters on the right, just next to the lawn");
+    }
+    for (int i = 0; i < 100; ++i) {
+        world.update();
+    }
+    check(trace->count(EventType::ZombieSpawned) == 1, "a wave comes only once");
+}
+
+// It walks in the tick it entered already (spawnWaves is step 1), and the observers are on it.
+void testWaveZombieWalksAtOnce() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWith({wave(0, {spawn(logic::ZombieType::Basic, 1)})}), setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+
+    world.update();
+    check(trace->count(EventType::Moved) == 1, "the new zombie took its first step in the same tick");
+    check(setup.factory->zombies.size() == 1 && setup.factory->zombies[0]->getHitbox().left() < 1.0f,
+          "so it is (just) on the lawn after the first tick");
+}
+
+// A random lane: always 0-4, and the same seed gives the same lanes (replays!).
+std::vector<int> randomLanes(unsigned int seed) {
+    logic::Random::getInstance().seed(seed);
+    const Setup setup = makeSetup();
+    std::vector<logic::ZombieSpawn> zombies(20, spawn(logic::ZombieType::Basic, std::nullopt));
+    World world{setup.stats, levelWith({wave(0, zombies)}), setup.factory};
+    world.update();
+    std::vector<int> lanes;
+    for (const logic::Zombie* zombie : setup.factory->zombies) {
+        lanes.push_back(zombie->getLane());
+    }
+    return lanes;
+}
+
+void testRandomLane() {
+    const std::vector<int> first = randomLanes(42);
+    check(first.size() == 20, "20 zombies with a random lane");
+    bool inside = true;
+    bool different = false;
+    for (int lane : first) {
+        inside = inside && lane >= 0 && lane < logic::ROWS;
+        different = different || lane != first[0];
+    }
+    check(inside, "every random lane is 0-4");
+    check(different, "and they are not all the same lane");
+    check(randomLanes(42) == first, "the same seed: the same lanes");
+}
+
+// A fixed lane doesn't use Random: with or without a fixed zombie in front, the random lanes stay the same.
+void testFixedLaneDoesNotDrawRandom() {
+    logic::Random::getInstance().seed(7);
+    const Setup a = makeSetup();
+    World worldA{a.stats, levelWith({wave(0, {spawn(logic::ZombieType::Basic, std::nullopt)})}), a.factory};
+    worldA.update();
+
+    logic::Random::getInstance().seed(7);
+    const Setup b = makeSetup();
+    World worldB{b.stats,
+                 levelWith({wave(0, {spawn(logic::ZombieType::Basic, 4), spawn(logic::ZombieType::Basic, std::nullopt)})}),
+                 b.factory};
+    worldB.update();
+
+    check(a.factory->zombies.size() == 1 && b.factory->zombies.size() == 2
+              && a.factory->zombies[0]->getLane() == b.factory->zombies[1]->getLane(),
+          "a zombie with a fixed lane doesn't draw a random number");
+}
+
+// FIGHTS ===========================================================================================
+
+// Runs the world until the observer heard an event of this type (at most maxTicks).
+void runUntil(World& world, const RecordingObserver& observer, EventType type, int maxTicks = 5000) {
+    for (int i = 0; i < maxTicks && observer.count(type) == 0; ++i) {
+        world.update();
+    }
+}
+
+logic::Shot peaIn(int lane, float x) {
+    logic::Shot shot;
+    shot.position = logic::Vec2{x, Lawn::cellToWorld(logic::Cell{lane, 0}).y};
+    shot.lane = lane;
+    shot.damage = 20;
+    return shot;
+}
+
+// Two zombies in lane 2, the first one further in: a pea from the left hits that one (the leftmost).
+void testPeaHitsLeftmostZombie() {
+    const Setup setup = makeSetup();
+    World world{setup.stats,
+                levelWith({wave(0, {spawn(logic::ZombieType::Basic, 2)}), wave(120, {spawn(logic::ZombieType::Basic, 2)})}),
+                setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    for (int i = 0; i <= 120; ++i) {
+        world.update();
+    }
+    check(setup.factory->zombies.size() == 2, "two zombies in lane 2");
+    if (setup.factory->zombies.size() != 2) {
+        return;
+    }
+    auto front = std::make_shared<RecordingObserver>();
+    auto back = std::make_shared<RecordingObserver>();
+    setup.factory->zombies[0]->addObserver(front); // came first, so it is further left
+    setup.factory->zombies[1]->addObserver(back);
+
+    world.spawnProjectile(peaIn(2, -0.9f));
+    runUntil(world, *front, EventType::Damaged);
+    check(front->count(EventType::Damaged) == 1, "the leftmost zombie is hit");
+    check(back->count(EventType::Damaged) == 0, "the one behind it is not");
+}
+
+// A pea in another lane flies past: lanes don't mix.
+void testPeaOtherLaneMisses() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWith({wave(0, {spawn(logic::ZombieType::Basic, 1)})}), setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    world.update();
+
+    world.spawnProjectile(peaIn(2, -0.9f));
+    runUntil(world, *trace, EventType::Died);
+    check(trace->count(EventType::Damaged) == 0, "a pea in lane 2 doesn't hit a zombie in lane 1");
+    check(trace->count(EventType::Died) == 1 && trace->first(EventType::Died).identifier != "Basic",
+          "the pea flies off the lawn instead (the zombie lives)");
+}
+
+// hasZombieAhead: only in its own lane, and only to the right of x.
+void testZombieAhead() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWith({wave(0, {spawn(logic::ZombieType::Basic, 2)})}), setup.factory};
+    world.update();
+    check(world.hasZombieAhead(2, -0.5f), "a zombie on the lawn in lane 2, right of -0.5: ahead");
+    check(!world.hasZombieAhead(3, -0.5f), "but not in lane 3");
+    check(!world.hasZombieAhead(2, 1.5f), "and not for something right of the zombie");
+}
+
+// explode kills the zombies whose centre is in the cells around it, with cause Explosion.
+void testExplosion() {
+    const Setup setup = makeSetup();
+    World world{setup.stats,
+                levelWith({wave(0, {spawn(logic::ZombieType::Basic, 0), spawn(logic::ZombieType::Basic, 2)})}),
+                setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    world.update(); // tick 0: the wave comes
+    if (setup.factory->zombies.size() != 2) {
+        check(false, "two zombies came");
+        return;
+    }
+    // walk until their centres are on the lawn (column 8)
+    for (int i = 0; i < 5000 && !Lawn::worldToCell(setup.factory->zombies[0]->getPosition()).has_value(); ++i) {
+        world.update();
+    }
+    check(Lawn::worldToCell(setup.factory->zombies[0]->getPosition()).has_value(), "the zombies walked onto the lawn");
+
+    world.explode(logic::Cell{2, 8}, 0);
+    check(trace->count(EventType::Died) == 1, "radius 0 in row 2: only the zombie of row 2 dies");
+    check(trace->first(EventType::Died).lane == 2 && trace->first(EventType::Died).cause == logic::DeathCause::Explosion,
+          "the zombie of row 2, by an explosion");
+
+    world.explode(logic::Cell{1, 7}, 1);
+    check(trace->count(EventType::Died) == 2, "radius 1 around (1, 7) reaches row 0 column 8 too");
+    world.explode(logic::Cell{1, 7}, 1);
+    check(trace->count(EventType::Died) == 2, "a dead zombie doesn't die twice");
+}
+
+// A triggered mower kills the zombie in its lane (cause LawnMower), not the one in another lane.
+void testMowerKillsZombie() {
+    const Setup setup = makeSetup();
+    World world{setup.stats,
+                levelWith({wave(0, {spawn(logic::ZombieType::Basic, 3), spawn(logic::ZombieType::Basic, 4)})}),
+                setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    world.update();
+
+    setup.factory->mowers[3]->trigger();
+    runUntil(world, *trace, EventType::Died);
+    check(trace->count(EventType::Died) >= 1, "something died");
+    const logic::Event& died = trace->first(EventType::Died);
+    check(died.identifier == "Basic" && died.lane == 3 && died.cause == logic::DeathCause::LawnMower,
+          "the zombie of lane 3, by the mower");
+    for (int i = 0; i < 1000; ++i) {
+        world.update();
+    }
+    int zombiesDied = 0;
+    for (const logic::Event& event : trace->received) {
+        if (event.type == EventType::Died && event.identifier == "Basic") {
+            ++zombiesDied;
+        }
+    }
+    check(zombiesDied == 1, "the zombie of lane 4 is still alive");
+}
+
 } // namespace
 
 int main() {
@@ -309,6 +550,15 @@ int main() {
         testNewSunJoinsAtEndOfTick();
         testProjectileFliesAndIsRemoved();
         testMowerDrivesAndIsRemoved();
+        testWaveComes();
+        testWaveZombieWalksAtOnce();
+        testRandomLane();
+        testFixedLaneDoesNotDrawRandom();
+        testPeaHitsLeftmostZombie();
+        testPeaOtherLaneMisses();
+        testZombieAhead();
+        testExplosion();
+        testMowerKillsZombie();
     } catch (const std::exception& error) {
         check(false, std::string("unexpected exception: ") + error.what());
     }

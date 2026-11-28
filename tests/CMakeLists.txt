@@ -133,6 +133,11 @@ target_link_libraries(pvz_test_modelfactory PRIVATE headless)
 # Runs from the project root, so the test can read config/stats.json
 add_test(NAME modelfactory COMMAND pvz_test_modelfactory WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 
+# WAVE SPAWNER TESTS ===================================================================================
+add_executable(pvz_test_wavespawner TestWaveSpawner.cpp)
+target_link_libraries(pvz_test_wavespawner PRIVATE headless)
+add_test(NAME wavespawner COMMAND pvz_test_wavespawner)
+
 # WORLD TESTS ==========================================================================================
 add_executable(pvz_test_world TestWorld.cpp)
 target_link_libraries(pvz_test_world PRIVATE headless)

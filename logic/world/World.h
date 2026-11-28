@@ -10,6 +10,7 @@
 #include "logic/model/Sun.h"
 #include "logic/model/Zombie.h"
 #include "logic/world/Lawn.h"
+#include "logic/world/WaveSpawner.h"
 #include "logic/world/WorldContext.h"
 
 #include <memory>
@@ -49,7 +50,10 @@ public:
     [[nodiscard]] std::vector<Zombie*> zombiesHitBy(const LawnMower& mower) override;
 
 private:
-    // THE STEPS OF ONE TICK (in update()). Waves, sky sun, actions, ... come in the next commits.
+    // THE STEPS OF ONE TICK (in update()). Sky sun, actions, ... come in the next commits.
+    // The zombies of the waves whose time has come enter the lawn (ZombieSpawned). They join the
+    // zombies at once: this is step 1, before any list is looped over, so they walk in this tick already.
+    void spawnWaves();
     void updatePlants();
     void updateProjectiles();
     void updateZombies();
@@ -71,6 +75,7 @@ private:
 
     std::shared_ptr<const Stats> stats;
     LevelConfig level;
+    WaveSpawner waveSpawner;
     std::shared_ptr<AbstractFactory> factory;
     Lawn lawn;
     std::vector<std::unique_ptr<Zombie>> zombies;
