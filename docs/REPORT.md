@@ -46,6 +46,15 @@ See `CLASS-DIAGRAMS.md` for the diagrams. Briefly explain here why you made thes
 - A pea (`Projectile`) remembers the last column it passed, so one Torchwood only changes it once, however many ticks the pea is inside it. `onPeaPass()` is an empty virtual hook in `Plant` that only the Torchwood overrides.
 - Explosions use one function, `explode(cell, radius)`: radius 0 for the Potato Mine (its own cell), radius 1 for the Cherry Bomb (the 3x3 around it).
 
+### The World
+
+- The World owns every entity (vectors of `unique_ptr`, the plants through the `Lawn`) and makes them only through the `AbstractFactory` interface, so it never knows about views. `ModelFactory` is the only place that turns a type into a class, with its stats, size and start position; `HeadlessFactory` (and later the GUI factory) passes on what it makes, and adds views where needed.
+- One tick always runs in the same order: player actions, waves, sky sun, plants (by row and column), projectiles, zombies, suns, mowers, the left side, the seed bank, removing the dead, and checking whether the level is cleared. All damage from the player's side happens before the zombies act, so a zombie that dies in a tick doesn't bite in it (this matches the explosions, which happen in the plant step).
+- Projectiles and suns made during a tick go into waiting lists and only join the real lists at the end of the tick, so nothing moves in the tick it was made and no list changes while it is being looped over.
+- Every sun gets an id from one counter in the World (sky sun and Sunflower sun alike), so a replay can say which sun is collected.
+- `addObserverToAll` gives an observer (the Score, the trace) to the World and to every entity it makes, also the mowers that already exist.
+- `Random` and `Stopwatch` are Singletons (a static local in `getInstance()`, no copying). `Random` can be seeded, so the same seed gives the same game.
+
 ### Observer and errors
 
 - `Subject` keeps `weak_ptr`s to its observers: a model never keeps its view alive. An observer that is gone is skipped and removed. `notifyObservers` is `protected`, because only the subject decides when something happened.
@@ -80,6 +89,12 @@ Chosen so far:
 | Frozen pea passes through a Torchwood | It thaws into a normal pea (no slow anymore), it doesn't become fire in the same Torchwood |
 | Frozen pea passes through two Torchwoods | The first thaws it, the second lights it |
 | Several zombies overlap a pea | The pea hits the leftmost one; on a tie, the one that spawned first |
+| A zombie still right of the lawn | A shooter doesn't fire at it: only a zombie that is (partly) on the lawn counts as ahead |
+| Where a sun from the sky lands | On a random row; its lifetime only counts once it has landed |
+| Collecting a falling sun | Allowed, a sun can be collected at any time |
+| When a zombie reaches the left side | When its centre is at x <= -1 |
+| A triggered lawn mower | It drives right and kills every zombie in its lane it touches, without a reward |
+| An explosion and a zombie on the border of a cell | A zombie is in the cell that contains its centre |
 
 ## Extras and score
 

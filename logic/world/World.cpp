@@ -25,6 +25,70 @@ void World::attachObservers(EntityModel& entity) const {
     }
 }
 
+// ONE TICK =========================================================================================
+
+void World::update() {
+    // 0. player actions      (comes with the seed bank)
+    // 1. waves               (comes with the WaveSpawner)
+    // 2. sky sun
+    updatePlants();         // 3.
+    updateProjectiles();    // 4. before the zombies: a zombie that dies now doesn't bite
+    updateZombies();        // 5.
+    updateSuns();           // 6.
+    updateLawnMowers();     // 7.
+    // 8. zombie on the left side -> mower or game over
+    // 9. seed bank cooldowns
+    removeDead();           // 10.
+    addNewEntities();
+    // 11. level cleared?
+    tick += 1;
+}
+
+void World::updatePlants() {
+    lawn.forEachPlant([this](Plant& plant) { plant.update(*this); });
+}
+
+void World::updateProjectiles() {
+    for (const std::unique_ptr<Projectile>& projectile : projectiles) {
+        projectile -> update(*this);
+    }
+}
+
+void World::updateZombies() {
+    for (const std::unique_ptr<Zombie>& zombie : zombies) {
+        zombie -> update(*this);
+    }
+}
+
+void World::updateSuns() {
+    for (const std::unique_ptr<Sun>& sun : suns) {
+        sun -> update(*this);
+    }
+}
+
+void World::updateLawnMowers() {
+    for (const std::unique_ptr<LawnMower>& mower : lawnMowers) {
+        mower -> update(*this);
+    }
+}
+
+void World::removeDead() {
+    std::erase_if(zombies, [](const std::unique_ptr<Zombie>& zombie){return zombie -> isDead();});
+    std::erase_if(projectiles, [](const std::unique_ptr<Projectile>& projectile){return projectile -> isDead();});
+    std::erase_if(suns, [](const std::unique_ptr<Sun>& sun){return sun -> isDead();});
+    std::erase_if(lawnMowers, [](const std::unique_ptr<LawnMower>& lawnmower){return lawnmower -> isDead();});
+
+    for (int row = 0; row < ROWS; row++) {
+        for (int column = 0; column < COLUMNS; column++) {
+            const Cell cell{row, column};
+            Plant* plant = lawn.plantAt(cell);
+            if (plant != nullptr and plant -> isDead()) {
+                lawn.remove(cell);
+            }
+        }
+    }
+}
+
 // WORLDCONTEXT =======================================================================================
 
 Plant* World::plantInFrontOf(const Zombie& zombie) {

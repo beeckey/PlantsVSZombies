@@ -45,9 +45,11 @@ Every test file in `tests/` is its own executable, so `ctest` shows one test per
 | `subject` | `tests/TestSubject.cpp` | The Observer pattern: every observer gets every event, a destroyed observer is skipped |
 | `types` | `tests/TestTypes.cpp` | Name tables and unit conversions in `Types.h` |
 | `zombie` | `tests/TestZombie.cpp` | Walking, slow, damage and armour, the states (Walking, Eating, Dying) and touching a plant |
+| `zombieevents` | `tests/TestZombieEvents.cpp` | The events a zombie sends (Moved, StateChanged, Damaged, ArmourLost, Died once with its cause) |
 | `newspaper` | `tests/TestNewspaperZombie.cpp` | Becoming angry when the newspaper is destroyed |
 | `polevaulting` | `tests/TestPoleVaultingZombie.cpp` | The vault (fixed 60 ticks), losing the pole, jumping over an armed Potato Mine |
 | `plant` | `tests/TestPlant.cpp` | The base `Plant` class |
+| `plantevents` | `tests/TestPlantEvents.cpp` | The events plants send (Damaged, Died, Shot, Exploded, Armed) |
 | `wallnut` | `tests/TestWallNut.cpp` | The Wall-nut |
 | `potatomine` | `tests/TestPotatoMine.cpp` | Arming and exploding on contact |
 | `cherrybomb` | `tests/TestCherryBomb.cpp` | The fuse and the 3x3 explosion |
@@ -55,11 +57,18 @@ Every test file in `tests/` is its own executable, so `ctest` shows one test per
 | `peashooter` | `tests/TestPeashooter.cpp` | The fire timer (only with a zombie ahead) and the normal pea |
 | `snowpea` | `tests/TestSnowPea.cpp` | The frozen pea with its slow |
 | `projectile` | `tests/TestProjectile.cpp` | Moving, hitting a zombie (damage and slow) and leaving the lawn |
+| `projectileevents` | `tests/TestProjectileEvents.cpp` | The events a pea sends (Moved, StateChanged when thawed or lit, Died) |
 | `torchwood` | `tests/TestTorchwood.cpp` | Lighting a pea, thawing a frozen pea, and once per Torchwood |
+| `sun` | `tests/TestSun.cpp` | Falling until it lands, the lifetime after landing, collecting (also while falling) |
+| `lawnmower` | `tests/TestLawnMower.cpp` | Triggering once, driving right and killing the zombies it touches |
 | `lawn` | `tests/TestLawn.cpp` | The grid of plants and the cell/world conversions |
 | `configloader` | `tests/TestConfigLoader.cpp` | Reading `config/stats.json` and rejecting wrong files with a `ConfigError` (file + key) |
+| `levelloader` | `tests/TestLevelLoader.cpp` | Reading a level (sun, plants, waves, lanes or "random") and rejecting wrong levels with the exact key |
+| `singletons` | `tests/TestSingletons.cpp` | `Random` and `Stopwatch`: one instance, the same seed gives the same numbers, laps |
+| `modelfactory` | `tests/TestModelFactory.cpp` | Every type becomes the right class, with its stats, size and start position |
+| `world` | `tests/TestWorld.cpp` | The start of a level (5 mowers), observers on every entity, making projectiles and suns (ids, SunCreated) |
 
-The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots, which zombie a pea hits, which plant it passes).
+The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`; `tests/RecordingObserver.h` is an observer that remembers every event it hears. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots, which zombie a pea hits, which plant it passes).
 
 A test file returns the number of failed checks, so `ctest` fails when it isn't 0.
 

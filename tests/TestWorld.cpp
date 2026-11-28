@@ -215,6 +215,84 @@ void testEmptyLawn() {
     }
 }
 
+// ONE TICK =========================================================================================
+
+void testTickCounts() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, LevelConfig{}, setup.factory};
+    for (int i = 0; i < 3; ++i) {
+        world.update();
+    }
+    check(world.getTick() == 3, "three updates: tick 3");
+}
+
+// A new sun joins at the END of the tick: it isn't updated in the tick it was made, and from then on
+// it is (its lifetime counts down until it disappears).
+void testNewSunJoinsAtEndOfTick() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, LevelConfig{}, setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    const int lifetime = setup.stats->sun.lifetime;
+
+    world.spawnSun(logic::Vec2{0.0f, 0.0f}); // lies still at once
+    for (int i = 0; i < lifetime; ++i) {
+        world.update(); // the first update only adds it, then lifetime - 1 counts
+    }
+    check(trace->count(EventType::Died) == 0, "after 'lifetime' ticks the sun is still there (not updated in its first tick)");
+    world.update();
+    check(trace->count(EventType::Died) == 1, "one tick later it expires");
+    world.update();
+    world.update();
+    check(trace->count(EventType::Died) == 1, "and it is gone: no second Died, no crash");
+}
+
+// A new pea only moves from the next tick on, then flies off the lawn and is removed.
+void testProjectileFliesAndIsRemoved() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, LevelConfig{}, setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+
+    logic::Shot shot;
+    shot.position = logic::Vec2{0.0f, 0.0f};
+    shot.lane = 2;
+    world.spawnProjectile(shot);
+    world.update();
+    check(trace->count(EventType::Moved) == 0, "in the tick it was made, the pea doesn't move yet");
+    world.update();
+    check(trace->count(EventType::Moved) == 1, "from the next tick on it moves");
+
+    for (int i = 0; i < 1000 && trace->count(EventType::Died) == 0; ++i) {
+        world.update();
+    }
+    check(trace->count(EventType::Died) == 1, "it leaves the lawn and dies");
+    const int moves = trace->count(EventType::Moved);
+    world.update();
+    check(trace->count(EventType::Moved) == moves, "once it is removed it doesn't move anymore");
+}
+
+// A triggered mower drives every tick, the others wait; once off the lawn it is removed.
+void testMowerDrivesAndIsRemoved() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, LevelConfig{}, setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+
+    setup.factory->mowers[2]->trigger();
+    world.update();
+    check(trace->count(EventType::Moved) == 1, "only the triggered mower moves");
+    check(trace->first(EventType::Moved).lane == 2, "the one of lane 2");
+
+    for (int i = 0; i < 1000 && trace->count(EventType::Died) == 0; ++i) {
+        world.update();
+    }
+    check(trace->count(EventType::Died) == 1, "it drives off the lawn and is gone");
+    const int moves = trace->count(EventType::Moved);
+    world.update(); // the mower is destroyed now: don't touch setup.factory->mowers[2] anymore
+    check(trace->count(EventType::Moved) == moves, "once removed it doesn't move anymore");
+}
+
 } // namespace
 
 int main() {
@@ -227,6 +305,10 @@ int main() {
         testSpawnSun();
         testSunIdsCount();
         testEmptyLawn();
+        testTickCounts();
+        testNewSunJoinsAtEndOfTick();
+        testProjectileFliesAndIsRemoved();
+        testMowerDrivesAndIsRemoved();
     } catch (const std::exception& error) {
         check(false, std::string("unexpected exception: ") + error.what());
     }

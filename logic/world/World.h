@@ -31,6 +31,10 @@ public:
     // constructor) are the only entities that already exist.
     void addObserverToAll(const std::shared_ptr<Observer>& observer);
 
+    // One tick (1/60 s) of the level, always in the same order (see World.cpp). Entities made during
+    // the tick only join at the end of it; dead entities are removed at the end of it.
+    void update();
+
     [[nodiscard]] int getTick() const;
 
     // WORLDCONTEXT: what entities ask during their update (see WorldContext.h for the exact rules).
@@ -45,6 +49,16 @@ public:
     [[nodiscard]] std::vector<Zombie*> zombiesHitBy(const LawnMower& mower) override;
 
 private:
+    // THE STEPS OF ONE TICK (in update()). Waves, sky sun, actions, ... come in the next commits.
+    void updatePlants();
+    void updateProjectiles();
+    void updateZombies();
+    void updateSuns();
+    void updateLawnMowers();
+    // Destroys every dead entity (plants from the Lawn too). Called once, near the end of the tick,
+    // so nothing is destroyed while a list is looped over or while an entity is still asking about it.
+    void removeDead();
+
     // Makes a sun with the next id (one counter for sky and Sunflower sun), gives it the observers,
     // puts it in the waiting list and sends SunCreated. Used by spawnSun now and by the sky sun later.
     void addSun(Vec2 position, float landingY);
