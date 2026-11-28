@@ -31,7 +31,7 @@ void World::attachObservers(EntityModel& entity) const {
 void World::update() {
     // 0. player actions      (comes with the seed bank)
     spawnWaves();           // 1.
-    // 2. sky sun
+    dropSkySun();           // 2.
     updatePlants();         // 3.
     updateProjectiles();    // 4. before the zombies: a zombie that dies now doesn't bite
     updateZombies();        // 5.
@@ -65,6 +65,15 @@ void World::spawnWaves() {
         event.y = zombie -> getPosition().y;
         notifyObservers(event);
         zombies.push_back(std::move(zombie));
+    }
+}
+
+void World::dropSkySun() {
+    if (level.skySunInterval != 0 and tick != 0 and tick % level.skySunInterval == 0) {
+        float x = Random::getInstance().getFloat(-1.0f + CELL_WIDTH / 2, 1.0f - CELL_WIDTH / 2);
+        int row = Random::getInstance().getInt(0, ROWS - 1);
+        float landingY = Lawn::cellToWorld(Cell{row, 0}).y;
+        addSun(Vec2{x, -1.0f}, landingY);
     }
 }
 

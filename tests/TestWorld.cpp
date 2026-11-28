@@ -534,6 +534,97 @@ void testMowerKillsZombie() {
     check(zombiesDied == 1, "the zombie of lane 4 is still alive");
 }
 
+// SKY SUN ==========================================================================================
+
+LevelConfig levelWithSkySun(int interval) {
+    LevelConfig level;
+    level.skySunInterval = interval;
+    return level;
+}
+
+void testNoSkySunWithIntervalZero() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWithSkySun(0), setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    for (int i = 0; i < 2000; ++i) {
+        world.update();
+    }
+    check(trace->count(EventType::SunCreated) == 0, "interval 0: no sun from the sky (and no division by 0)");
+}
+
+// The first one after one interval (tick 60), then every interval (tick 120), not at tick 0.
+void testSkySunTiming() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWithSkySun(60), setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+
+    for (int i = 0; i < 60; ++i) {
+        world.update(); // ticks 0-59
+    }
+    check(trace->count(EventType::SunCreated) == 0, "ticks 0-59: no sky sun yet (not at tick 0 either)");
+    world.update(); // tick 60
+    check(trace->count(EventType::SunCreated) == 1, "tick 60: the first sky sun");
+    for (int i = 0; i < 60; ++i) {
+        world.update(); // ticks 61-120
+    }
+    check(trace->count(EventType::SunCreated) == 2, "tick 120: the second one");
+}
+
+// It starts at the top of the lawn, within the lawn, falls, and lands in the middle of a row.
+void testSkySunFallsAndLands() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWithSkySun(1), setup.factory};
+    world.update(); // tick 0
+    world.update(); // tick 1: a sky sun
+    check(setup.factory->suns.size() == 1, "a sky sun, made through the factory");
+    if (setup.factory->suns.empty()) {
+        return;
+    }
+    const logic::Sun& sun = *setup.factory->suns[0];
+    const float halfCell = logic::CELL_WIDTH / 2.0f;
+    check(tests::almostEqual(sun.getPosition().y, -1.0f), "it starts at the top of the lawn (y = -1)");
+    check(sun.getPosition().x >= -1.0f + halfCell && sun.getPosition().x <= 1.0f - halfCell,
+          "at an x where it is completely on the lawn");
+    check(!sun.isLanded(), "and it falls");
+
+    for (int i = 0; i < 2000 && !sun.isLanded(); ++i) {
+        world.update();
+    }
+    check(sun.isLanded(), "after a while it has landed");
+    const std::optional<logic::Cell> cell = Lawn::worldToCell(sun.getPosition());
+    check(cell.has_value() && tests::almostEqual(sun.getPosition().y, Lawn::cellToWorld(*cell).y),
+          "exactly in the middle of a row");
+}
+
+// The same seed: the sky sun falls at the same place (replays).
+logic::Vec2 skySunPlace(unsigned int seed) {
+    logic::Random::getInstance().seed(seed);
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWithSkySun(1), setup.factory};
+    world.update();
+    world.update();
+    return setup.factory->suns.empty() ? logic::Vec2{} : setup.factory->suns[0]->getPosition();
+}
+
+void testSkySunSameSeed() {
+    const logic::Vec2 first = skySunPlace(5);
+    const logic::Vec2 second = skySunPlace(5);
+    check(tests::almostEqual(first.x, second.x), "the same seed: the sky sun falls at the same x");
+}
+
+// Sky sun and Sunflower sun share one id counter: ids never repeat.
+void testSkySunSharesIds() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, levelWithSkySun(1), setup.factory};
+    world.spawnSun(logic::Vec2{0.0f, 0.0f}); // id 0
+    world.update();
+    world.update(); // a sky sun at tick 1: id 1
+    check(setup.factory->suns.size() == 2 && setup.factory->suns[1]->getId() == 1,
+          "the sky sun gets the next id after the Sunflower's sun");
+}
+
 } // namespace
 
 int main() {
@@ -559,6 +650,11 @@ int main() {
         testZombieAhead();
         testExplosion();
         testMowerKillsZombie();
+        testNoSkySunWithIntervalZero();
+        testSkySunTiming();
+        testSkySunFallsAndLands();
+        testSkySunSameSeed();
+        testSkySunSharesIds();
     } catch (const std::exception& error) {
         check(false, std::string("unexpected exception: ") + error.what());
     }

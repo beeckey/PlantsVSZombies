@@ -54,6 +54,10 @@ private:
     // The zombies of the waves whose time has come enter the lawn (ZombieSpawned). They join the
     // zombies at once: this is step 1, before any list is looped over, so they walk in this tick already.
     void spawnWaves();
+    // Every skySunInterval ticks (at tick interval, 2 * interval, ...: the first one after one interval,
+    // 0 = never) a sun falls from the top of the lawn at a random x and lands on a random row.
+    // Like the waves, it uses the tick itself, so it needs no counter. Random draws: first the x, then the row.
+    void dropSkySun();
     void updatePlants();
     void updateProjectiles();
     void updateZombies();
