@@ -194,4 +194,9 @@ if(TARGET gui)
     add_executable(pvz_test_camera TestCamera.cpp)
     target_link_libraries(pvz_test_camera PRIVATE gui)
     add_test(NAME camera COMMAND pvz_test_camera)
+
+    add_executable(pvz_test_animation TestAnimation.cpp)
+    target_link_libraries(pvz_test_animation PRIVATE gui)
+    # Runs from the project root, so the test can read the sprite pack
+    add_test(NAME animation COMMAND pvz_test_animation WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 endif()

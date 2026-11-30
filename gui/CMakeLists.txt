@@ -25,4 +25,6 @@ add_library(gui STATIC Animation.cpp
 add_executable(game main.cpp)
 # LINK LIBRARIES =====================================================================================
 target_link_libraries(gui PUBLIC logic SFML::Graphics)
+# The TextureAtlas reads pvz_atlas.json
+target_link_libraries(gui PRIVATE nlohmann_json::nlohmann_json)
 target_link_libraries(game PRIVATE gui)
