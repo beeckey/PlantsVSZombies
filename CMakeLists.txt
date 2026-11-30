@@ -19,7 +19,6 @@ FetchContent_MakeAvailable(json)
 
 add_subdirectory(logic)
 add_subdirectory(headless)
-add_subdirectory(tests)
 
 # BUILD GUI =========================================================================================
 option(BUILD_GUI "BUILD GUI ON" ON)
@@ -39,3 +38,7 @@ if(BUILD_GUI)
 
     add_subdirectory(gui)
 endif()
+
+# TESTS ============================================================================================
+# After the GUI, so the tests of the GUI (only when it is built) can link with it.
+add_subdirectory(tests)

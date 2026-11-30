@@ -188,3 +188,10 @@ add_test(NAME replayrunner COMMAND pvz_test_replayrunner WORKING_DIRECTORY ${PRO
 add_executable(pvz_test_highscoretable TestHighscoreTable.cpp)
 target_link_libraries(pvz_test_highscoretable PRIVATE headless)
 add_test(NAME highscoretable COMMAND pvz_test_highscoretable)
+
+# GUI TESTS (only when the GUI is built: they need SFML) ===============================================
+if(TARGET gui)
+    add_executable(pvz_test_camera TestCamera.cpp)
+    target_link_libraries(pvz_test_camera PRIVATE gui)
+    add_test(NAME camera COMMAND pvz_test_camera)
+endif()
