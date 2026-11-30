@@ -171,3 +171,15 @@ add_executable(pvz_test_replayparser TestReplayParser.cpp)
 target_link_libraries(pvz_test_replayparser PRIVATE headless)
 # Runs from the project root, so the test can read config/stats.json
 add_test(NAME replayparser COMMAND pvz_test_replayparser WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# HEADLESS OBSERVER TESTS (trace and summary) ==========================================================
+add_executable(pvz_test_headlessobservers TestHeadlessObservers.cpp)
+target_link_libraries(pvz_test_headlessobservers PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME headlessobservers COMMAND pvz_test_headlessobservers WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# REPLAY RUNNER TESTS (arguments and whole runs) =======================================================
+add_executable(pvz_test_replayrunner TestReplayRunner.cpp)
+target_link_libraries(pvz_test_replayrunner PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME replayrunner COMMAND pvz_test_replayrunner WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
