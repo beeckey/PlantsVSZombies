@@ -1,10 +1,12 @@
 #include "logic/world/World.h"
 #include "logic/util/Random.h"
+#include "logic/errors/InvalidActionError.h"
 
 namespace logic {
 
 World::World(std::shared_ptr<const Stats> stats, const LevelConfig& level, std::shared_ptr<AbstractFactory> factory)
-    : stats{std::move(stats)}, level{level}, waveSpawner{level.waves}, factory{std::move(factory)}{
+    : stats{std::move(stats)}, level{level}, waveSpawner{level.waves}, factory{std::move(factory)},
+    seedBank{level.availablePlants, *this->stats, level.startingSun}{
     for (int lane = 0; lane < ROWS; ++lane) {
         lawnMowers.push_back(this -> factory->createLawnMower(lane));
     }
@@ -26,10 +28,55 @@ void World::attachObservers(EntityModel& entity) const {
     }
 }
 
+// PLAYER ACTIONS ===================================================================================
+
+void World::plant(PlantType type, Cell cell) {
+    const std::string where = "cell (" + std::to_string(cell.row) + ", " + std::to_string(cell.column) + ")";
+    if (!Lawn::isInside(cell)){throw InvalidActionError{where + " is outside the lawn"};}
+    if (lawn.plantAt(cell) != nullptr){throw InvalidActionError{where + " is already taken"};}
+    seedBank.buy(type);
+    std::unique_ptr<Plant> plant = factory -> createPlant(type, cell);
+    attachObservers(*plant);
+
+    Event plantPlacedEvent;
+    plantPlacedEvent.identifier = plantName(type);
+    plantPlacedEvent.type = EventType::PlantPlaced;
+    plantPlacedEvent.lane = cell.row;
+    plantPlacedEvent.column = cell.column;
+    plantPlacedEvent.x = plant -> getPosition().x;
+    plantPlacedEvent.y = plant -> getPosition().y;
+    notifyObservers(plantPlacedEvent);
+
+    lawn.place(cell, std::move(plant));
+}
+
+void World::shovel(Cell cell) {
+    const std::string where = "cell (" + std::to_string(cell.row) + ", " + std::to_string(cell.column) + ")";
+    if (!Lawn::isInside(cell)){throw InvalidActionError{where + " is outside the lawn"};}
+    Plant* plant = lawn.plantAt(cell);
+    if (lawn.plantAt(cell) == nullptr){throw InvalidActionError{"there is no plant in " + where};}
+    plant -> kill();
+    lawn.remove(cell);
+}
+
+void World::collectSun(int id) {
+    Sun* found = nullptr;
+    for (const std::unique_ptr<Sun>& sun : suns) {
+        if (sun -> getId() == id and !sun -> isDead()){found = sun.get();}
+    }
+    if (found == nullptr){throw InvalidActionError{"sun " + std::to_string(id) + " does not exist"};}
+    seedBank.addSun(found -> getValue());
+    found -> collect();
+}
+
+const SeedBank& World::getSeedBank() const {
+    return seedBank;
+}
+
 // ONE TICK =========================================================================================
 
 void World::update() {
-    // 0. player actions      (comes with the seed bank)
+    // 0. player actions: plant / shovel / collectSun are called before update()
     spawnWaves();           // 1.
     dropSkySun();           // 2.
     updatePlants();         // 3.
@@ -38,7 +85,7 @@ void World::update() {
     updateSuns();           // 6.
     updateLawnMowers();     // 7.
     // 8. zombie on the left side -> mower or game over
-    // 9. seed bank cooldowns
+    seedBank.update();      //9.
     removeDead();           // 10.
     addNewEntities();
     // 11. level cleared?

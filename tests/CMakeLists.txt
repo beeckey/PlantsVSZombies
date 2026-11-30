@@ -148,3 +148,9 @@ add_executable(pvz_test_world TestWorld.cpp)
 target_link_libraries(pvz_test_world PRIVATE headless)
 # Runs from the project root, so the test can read config/stats.json
 add_test(NAME world COMMAND pvz_test_world WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# WORLD ACTION TESTS (plant, shovel, collect sun, full fights) =========================================
+add_executable(pvz_test_worldactions TestWorldActions.cpp)
+target_link_libraries(pvz_test_worldactions PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME worldactions COMMAND pvz_test_worldactions WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})

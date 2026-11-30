@@ -10,6 +10,7 @@
 #include "logic/model/Sun.h"
 #include "logic/model/Zombie.h"
 #include "logic/world/Lawn.h"
+#include "logic/world/SeedBank.h"
 #include "logic/world/WaveSpawner.h"
 #include "logic/world/WorldContext.h"
 
@@ -31,6 +32,19 @@ public:
     // Call it right after making the World, before the first update: then the mowers (made in the
     // constructor) are the only entities that already exist.
     void addObserverToAll(const std::shared_ptr<Observer>& observer);
+
+    // PLAYER ACTIONS: called between two updates (by the GUI or the replay), so "an action at tick t"
+    // happens before update() of tick t (step 0). Each one throws an InvalidActionError and changes
+    // nothing when the game doesn't allow it.
+    // A cell on the lawn that is free + the SeedBank allows it: the plant is made, placed and PlantPlaced is sent.
+    void plant(PlantType type, Cell cell);
+    // A cell on the lawn with a plant: the plant dies (Died) and is removed at once, so the cell is free again.
+    void shovel(Cell cell);
+    // A sun with this id that still exists: it is collected and its value goes to the sun counter.
+    void collectSun(int id);
+
+    // For the HUD: the packets and the sun counter.
+    [[nodiscard]] const SeedBank& getSeedBank() const;
 
     // One tick (1/60 s) of the level, always in the same order (see World.cpp). Entities made during
     // the tick only join at the end of it; dead entities are removed at the end of it.
@@ -91,6 +105,7 @@ private:
     std::vector<std::unique_ptr<Projectile>> pendingProjectiles;
     std::vector<std::unique_ptr<Sun>> pendingSuns;
     int nextSunId = 0;
+    SeedBank seedBank;
 
 };
 
