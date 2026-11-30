@@ -1,0 +1,53 @@
+# Level 3, seed 7 (see the replay list in .github/workflows/ci.yml): lost. Only Sunflowers, Peashooters
+# and Wall-nuts are not enough against the huge wave.
+0 plant Sunflower 0 0
+420 collect_sun 0
+450 plant Sunflower 1 0
+450 plant Peashooter 2 1
+541 collect_sun 1
+870 collect_sun 2
+900 plant Sunflower 2 0
+1081 collect_sun 3
+1320 collect_sun 4
+1350 plant Sunflower 3 0
+1621 collect_sun 5
+1621 plant Peashooter 1 1
+1770 collect_sun 6
+1860 collect_sun 7
+2161 collect_sun 8
+2310 collect_sun 9
+2310 plant Peashooter 3 1
+2701 collect_sun 10
+2760 collect_sun 11
+2760 plant Sunflower 4 0
+3180 collect_sun 12
+3210 collect_sun 13
+3241 collect_sun 14
+3300 collect_sun 15
+3300 plant Peashooter 0 1
+3750 collect_sun 16
+3781 collect_sun 17
+4200 collect_sun 18
+4321 collect_sun 19
+4321 plant Peashooter 4 1
+4620 collect_sun 20
+4650 collect_sun 21
+4650 plant WallNut 2 7
+4740 collect_sun 22
+4861 collect_sun 23
+5190 collect_sun 24
+5401 collect_sun 25
+5401 plant Peashooter 2 2
+5640 collect_sun 26
+5941 collect_sun 27
+6060 collect_sun 28
+6450 plant WallNut 1 7
+6481 collect_sun 29
+6630 collect_sun 30
+7021 collect_sun 31
+7021 plant Peashooter 1 2
+7080 collect_sun 32
+7561 collect_sun 33
+8070 collect_sun 34
+8101 collect_sun 35
+8250 plant WallNut 3 7

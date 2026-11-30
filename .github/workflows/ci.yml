@@ -1,26 +1,172 @@
-# Name shown in the Actions tab on GitHub
+# Starter CI workflow for the Advanced Programming project (2026-2027).
+#
+# Put this file in your repository as .github/workflows/ci.yml.
+# It runs on every push and has two jobs:
+#   1. game:     builds the full game with SFML (no tests, there is no screen on the runner)
+#   2. headless: builds the logic, headless executable and tests with -DBUILD_GUI=OFF and the
+#                address sanitizer, runs your tests and your replays
+#
+# You need to change two places, both marked with >>>: the step that runs your tests and
+# the list of replays at the bottom.
+# Compiled files are cached with ccache, so after the first run SFML is not rebuilt
+# from scratch. Private repositories have a limited number of free minutes per month.
+#
+# Own addition: a third job, "expected", only when started by hand (Actions tab -> CI -> Run workflow).
+# It writes the .expected file of every replay ON LINUX and offers them as a download, because the
+# random distributions differ between Linux and macOS (the same seed can give another game on a Mac).
+
 name: CI
 
-# WHEN: on every push and every pull request
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # lets you start a run by hand from the Actions tab
+
+# If you push again while a run is still busy, cancel the old one to save minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
 
 jobs:
-  # Builds the headless version and runs the tests
-  build-headless:
-    # WHICH MACHINE: required by the assignment
+  game:
+    name: Build game (SFML)
     runs-on: ubuntu-24.04
     steps:
-      # Download the repository onto the machine
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v6
 
-      # Configure without SFML
+      # System packages SFML needs when it is built from source on Linux
+      # (same list as the official SFML CMake template).
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache \
+            libxrandr-dev libxcursor-dev libxi-dev libudev-dev libflac-dev libvorbis-dev \
+            libgl1-mesa-dev libegl1-mesa-dev libfreetype-dev libharfbuzz-dev \
+            libmbedtls-dev libssh2-1-dev
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-game-${{ github.sha }}
+          restore-keys: ccache-game-
+
       - name: Configure
-        run: cmake -B build -DBUILD_GUI=OFF
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-      # Compile everything
       - name: Build
         run: cmake --build build
 
-      # Run all tests registered with add_test
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
+      - name: Cache statistics
+        run: ccache --show-stats
+
+  headless:
+    name: Tests and replays
+    runs-on: ubuntu-24.04
+    env:
+      # The address sanitizer also checks for memory leaks on Linux.
+      SANITIZE: -fsanitize=address,undefined -fno-omit-frame-pointer
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-headless-${{ github.sha }}
+          restore-keys: ccache-headless-
+
+      - name: Configure (without SFML)
+        run: >
+          cmake -B build -G Ninja -DBUILD_GUI=OFF -DCMAKE_BUILD_TYPE=Debug
+          "-DCMAKE_CXX_FLAGS=$SANITIZE"
+          "-DCMAKE_EXE_LINKER_FLAGS=$SANITIZE"
+
+      - name: Build
+        run: cmake --build build
+
+      # >>> Every test is registered with add_test (tests/CMakeLists.txt): ctest runs all of them.
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      # <<<
+
+      - name: Run replays
+        run: |
+          failed=0
+
+          # check <level file> <seed> <replay file>
+          # Runs the replay twice, compares the output with the .expected file next to the
+          # replay, and checks that both runs give the same output (determinism).
+          check() {
+            local level=$1 seed=$2 replay=$3
+            local expected="${replay%.txt}.expected"
+            local args=(--stats config/stats.json --level "$level" --seed "$seed" --replay "$replay")
+
+            if ! build/pvz_headless "${args[@]}" > run1.out || ! build/pvz_headless "${args[@]}" > run2.out; then
+              echo "::error::$replay: pvz_headless exited with an error"; failed=1; return
+            fi
+            if ! cmp -s run1.out run2.out; then
+              echo "::error::$replay: two runs gave different output (not deterministic)"
+              diff -u run1.out run2.out || true; failed=1; return
+            fi
+            if ! diff -u "$expected" run1.out; then
+              echo "::error::$replay: output differs from $expected"; failed=1; return
+            fi
+            echo "OK  $replay"
+          }
+
+          # >>> Add your replays here, at least three: level file, seed, replay file.
+          check levels/level1.json 42 replays/test1.txt
+          check levels/level2.json 42 replays/test2.txt
+          check levels/level3.json 7  replays/test3.txt
+          # <<<
+
+          exit $failed
+
+  # Own addition: only when started by hand. Writes replays/<name>.expected for the same replays as
+  # above (keep both lists the same) and uploads them as the artifact "expected-replays"
+  # (at the bottom of the run). Put them in replays/ and commit them.
+  expected:
+    name: Make the .expected files (by hand)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure (without SFML)
+        run: cmake -B build -DBUILD_GUI=OFF
+
+      - name: Build
+        run: cmake --build build --target pvz_headless
+
+      - name: Write the .expected files
+        run: |
+          write() {
+            local level=$1 seed=$2 replay=$3
+            build/pvz_headless --stats config/stats.json --level "$level" --seed "$seed" --replay "$replay" \
+              > "${replay%.txt}.expected"
+          }
+          write levels/level1.json 42 replays/test1.txt
+          write levels/level2.json 42 replays/test2.txt
+          write levels/level3.json 7  replays/test3.txt
+
+      - name: Upload them
+        uses: actions/upload-artifact@v4
+        with:
+          name: expected-replays
+          path: replays/*.expected

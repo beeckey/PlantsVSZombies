@@ -1,0 +1,75 @@
+# Level 1, seed 42 (see the replay list in .github/workflows/ci.yml): won without a lawn mower.
+# Sunflowers first, then Peashooters in every lane and Wall-nuts in front; every sun is collected one
+# tick after it is created.
+0 plant Sunflower 0 0
+420 collect_sun 0
+450 plant Sunflower 1 0
+481 collect_sun 1
+481 plant Peashooter 2 1
+870 collect_sun 2
+961 collect_sun 3
+961 plant Sunflower 2 0
+1381 collect_sun 4
+1441 collect_sun 5
+1441 plant Sunflower 3 0
+1860 collect_sun 6
+1861 collect_sun 7
+1921 collect_sun 8
+2310 collect_sun 9
+2310 plant Peashooter 1 1
+2401 collect_sun 10
+2821 collect_sun 11
+2881 collect_sun 12
+3300 collect_sun 13
+3300 plant Peashooter 3 1
+3301 collect_sun 14
+3361 collect_sun 15
+3361 plant Sunflower 4 0
+3750 collect_sun 16
+3781 collect_sun 17
+3841 collect_sun 18
+4261 collect_sun 19
+4261 plant Peashooter 0 1
+4321 collect_sun 20
+4740 collect_sun 21
+4741 collect_sun 22
+4801 collect_sun 23
+4801 plant Peashooter 4 1
+5190 collect_sun 24
+5221 collect_sun 25
+5221 plant WallNut 2 7
+5281 collect_sun 26
+5701 collect_sun 27
+5761 collect_sun 28
+6180 collect_sun 29
+6180 plant Peashooter 2 2
+6181 collect_sun 30
+6241 collect_sun 31
+6630 collect_sun 32
+6661 collect_sun 33
+6721 collect_sun 34
+7021 plant WallNut 1 7
+7141 collect_sun 35
+7141 plant Peashooter 1 2
+7201 collect_sun 36
+7620 collect_sun 37
+7621 collect_sun 38
+7681 collect_sun 39
+8070 collect_sun 40
+8101 collect_sun 41
+8161 collect_sun 42
+8581 collect_sun 43
+8641 collect_sun 44
+8821 plant WallNut 3 7
+8821 plant Peashooter 3 2
+9060 collect_sun 45
+9061 collect_sun 46
+9121 collect_sun 47
+9271 plant Peashooter 0 2
+9510 collect_sun 48
+9541 collect_sun 49
+9601 collect_sun 50
+9721 plant Peashooter 4 2
+10021 collect_sun 51
+10081 collect_sun 52
+10621 plant WallNut 0 7
