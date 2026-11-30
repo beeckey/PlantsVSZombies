@@ -134,6 +134,26 @@ void testOtherLaneKeepsItsMower() {
           "3 unused mowers left");
 }
 
+// Two zombies reach the left side in the same tick: the first triggers the mower, the second is in front
+// of the driving mower too. That is not game over: the mower kills them both.
+void testTwoZombiesAtOnceAreNotGameOver() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, makeLevel({wave(0, {1, 1})}), setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+    runToEnd(world);
+    check(!world.isLost(), "two zombies at the left side at once, one mower: not lost (the mower is driving)");
+    check(world.isCleared() && countOf(*trace, EventType::Died, "Basic") == 2, "the mower kills both: cleared");
+}
+
+// A zombie that reaches the left side while the mower of its lane is still driving: not lost either.
+void testZombieBehindDrivingMower() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, makeLevel({wave(0, {3}), wave(5, {3})}), setup.factory};
+    runToEnd(world);
+    check(!world.isLost() && world.isCleared(), "a second zombie close behind the first: the driving mower gets it too");
+}
+
 // CLEARED ==========================================================================================
 
 // All zombies killed by a Peashooter: cleared with all 5 mowers unused, then the World stands still.
@@ -251,6 +271,8 @@ int main() {
         testZombieTriggersMower();
         testSecondZombieIsGameOver();
         testOtherLaneKeepsItsMower();
+        testTwoZombiesAtOnceAreNotGameOver();
+        testZombieBehindDrivingMower();
         testClearedByPlants();
         testNotClearedWhileWavesRemain();
         testNoWaves();

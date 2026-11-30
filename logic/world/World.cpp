@@ -126,15 +126,27 @@ void World::dropSkySun() {
 }
 
 void World::checkLeftSide() {
-    for (const std::unique_ptr<Zombie>& zombie : zombies) {
-        if (zombie -> isDead() or zombie -> getPosition().x > -1.0f) {
-            continue;
+for (const std::unique_ptr<Zombie>& zombie : zombies) {
+    if (zombie -> isDead() or zombie -> getPosition().x > -1.0f) {
+        continue;
+    }
+
+    // is the mower of this lane already driving? Then it gets this zombie too: nothing to do
+    bool mowerDriving = false;
+    for (const std::unique_ptr<LawnMower>& mower : lawnMowers) {
+        if (mower->getLane() == zombie->getLane() and mower->isTriggered() and !mower->isDead()) {
+            mowerDriving = true;
         }
-        LawnMower* mower = unusedMowerIn(zombie -> getLane());
-        if (mower != nullptr) {
-            mower -> trigger();
-        }
-        else{lost = true;}
+    }
+    if (mowerDriving) {
+        continue;
+    }
+
+    LawnMower* mower = unusedMowerIn(zombie -> getLane());
+    if (mower != nullptr) {
+        mower -> trigger();
+    }
+    else{lost = true;}
     }
 }
 

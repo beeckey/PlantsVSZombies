@@ -1,0 +1,16 @@
+{
+    "starting_sun": 200,
+    "sky_sun_interval": 8.0,
+    "plants": [ "Sunflower", "Peashooter", "WallNut", "SnowPea", "PotatoMine" ],
+    "waves": [
+        { "time": 35.0, "zombies": [ { "type": "Basic", "lane": "random" } ] },
+        { "time": 60.0, "zombies": [ { "type": "Conehead", "lane": "random" }, { "type": "Basic", "lane": "random" } ] },
+        { "time": 85.0, "zombies": [ { "type": "PoleVaulting", "lane": "random" }, { "type": "Basic", "lane": "random" } ] },
+        { "time": 110.0, "zombies": [ { "type": "Buckethead", "lane": 2 }, { "type": "Conehead", "lane": "random" }, { "type": "Basic", "lane": "random" } ] },
+        { "time": 130.0, "zombies": [ { "type": "PoleVaulting", "lane": "random" }, { "type": "PoleVaulting", "lane": "random" }, { "type": "Conehead", "lane": "random" } ] },
+        { "time": 160.0, "zombies": [
+            { "type": "Basic", "lane": 0 }, { "type": "Basic", "lane": 1 }, { "type": "Basic", "lane": 2 },
+            { "type": "Basic", "lane": 3 }, { "type": "Basic", "lane": 4 }, { "type": "Conehead", "lane": "random" },
+            { "type": "Conehead", "lane": "random" }, { "type": "PoleVaulting", "lane": "random" }, { "type": "Buckethead", "lane": "random" } ] }
+    ]
+}
