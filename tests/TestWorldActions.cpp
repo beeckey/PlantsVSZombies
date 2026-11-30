@@ -35,6 +35,11 @@ LevelConfig makeLevel(int startingSun, std::vector<logic::Wave> waves = {}) {
     level.startingSun = startingSun;
     level.availablePlants = {PlantType::Sunflower, PlantType::Peashooter, PlantType::WallNut};
     level.waves = std::move(waves);
+    if (level.waves.empty()) {
+        logic::Wave never; // an empty wave far away: otherwise the level is cleared in its first tick
+        never.time = 1000000;
+        level.waves.push_back(never);
+    }
     return level;
 }
 

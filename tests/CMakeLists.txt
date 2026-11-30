@@ -154,3 +154,9 @@ add_executable(pvz_test_worldactions TestWorldActions.cpp)
 target_link_libraries(pvz_test_worldactions PRIVATE headless)
 # Runs from the project root, so the test can read config/stats.json
 add_test(NAME worldactions COMMAND pvz_test_worldactions WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# END OF A LEVEL TESTS (mowers, game over, cleared, progress) ==========================================
+add_executable(pvz_test_worldend TestWorldEnd.cpp)
+target_link_libraries(pvz_test_worldend PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME worldend COMMAND pvz_test_worldend WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})

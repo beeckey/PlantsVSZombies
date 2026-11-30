@@ -52,6 +52,14 @@ public:
 
     [[nodiscard]] int getTick() const;
 
+    // THE END OF A LEVEL. Once one of them is true, update() does nothing anymore.
+    // Won: every wave has come and every zombie is dead (LevelCleared was sent).
+    [[nodiscard]] bool isCleared() const;
+    // Lost: a zombie reached the left side of a lane whose mower was already used (it entered the house).
+    [[nodiscard]] bool isLost() const;
+    // For the progress bar: 0 at the start, 1 at the time of the last wave (and once cleared).
+    [[nodiscard]] float getProgress() const;
+
     // WORLDCONTEXT: what entities ask during their update (see WorldContext.h for the exact rules).
     // Only living entities count: a dead (or dying) zombie or plant is never touched, hit or eaten.
     [[nodiscard]] Plant* plantInFrontOf(const Zombie& zombie) override;
@@ -72,6 +80,14 @@ private:
     // 0 = never) a sun falls from the top of the lawn at a random x and lands on a random row.
     // Like the waves, it uses the tick itself, so it needs no counter. Random draws: first the x, then the row.
     void dropSkySun();
+    // Step 8: every living zombie whose centre reached the left side (x <= -1) triggers the mower of its
+    // lane; if that mower was already used (triggered, or gone), the level is lost.
+    void checkLeftSide();
+    // Step 11 (after removeDead): every wave has come and no zombie is left -> cleared, LevelCleared is sent
+    // once, with the number of unused mowers as value (for the Score's bonus).
+    void checkCleared();
+    // The mower of this lane that can still be triggered, or nullptr if it was already used.
+    [[nodiscard]] LawnMower* unusedMowerIn(int lane) const;
     void updatePlants();
     void updateProjectiles();
     void updateZombies();
@@ -106,6 +122,8 @@ private:
     std::vector<std::unique_ptr<Sun>> pendingSuns;
     int nextSunId = 0;
     SeedBank seedBank;
+    bool lost = false;
+    bool cleared = false;
 
 };
 

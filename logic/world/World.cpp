@@ -76,6 +76,7 @@ const SeedBank& World::getSeedBank() const {
 // ONE TICK =========================================================================================
 
 void World::update() {
+    if (cleared or lost){return;}
     // 0. player actions: plant / shovel / collectSun are called before update()
     spawnWaves();           // 1.
     dropSkySun();           // 2.
@@ -84,11 +85,11 @@ void World::update() {
     updateZombies();        // 5.
     updateSuns();           // 6.
     updateLawnMowers();     // 7.
-    // 8. zombie on the left side -> mower or game over
+    checkLeftSide();        // 8.
     seedBank.update();      //9.
     removeDead();           // 10.
     addNewEntities();
-    // 11. level cleared?
+    checkCleared();         // 11.
     tick += 1;
 }
 
@@ -121,6 +122,61 @@ void World::dropSkySun() {
         int row = Random::getInstance().getInt(0, ROWS - 1);
         float landingY = Lawn::cellToWorld(Cell{row, 0}).y;
         addSun(Vec2{x, -1.0f}, landingY);
+    }
+}
+
+void World::checkLeftSide() {
+    for (const std::unique_ptr<Zombie>& zombie : zombies) {
+        if (zombie -> isDead() or zombie -> getPosition().x > -1.0f) {
+            continue;
+        }
+        LawnMower* mower = unusedMowerIn(zombie -> getLane());
+        if (mower != nullptr) {
+            mower -> trigger();
+        }
+        else{lost = true;}
+    }
+}
+
+void World::checkCleared() {
+    if (!cleared and waveSpawner.isFinished() and zombies.empty()){
+        cleared = true;
+
+        int unusedMowers = 0;
+        for (const std::unique_ptr<LawnMower>& mower : lawnMowers) {
+            if (!mower->isTriggered()) { unusedMowers++; }
+        }
+
+        Event event;
+        event.value = unusedMowers;
+        event.type = EventType::LevelCleared;
+        notifyObservers(event);
+    }
+}
+
+LawnMower* World::unusedMowerIn(int lane) const {
+    for (const std::unique_ptr<LawnMower>& mower : lawnMowers) {
+        if (mower -> getLane() == lane and !mower -> isTriggered() and !mower -> isDead()) {
+            return mower.get();
+        }
+    }
+    return nullptr;
+}
+
+bool World::isCleared() const {
+    return cleared;
+}
+
+bool World::isLost() const {
+    return lost;
+}
+
+float World::getProgress() const {
+    if (level.waves.empty() or cleared){return 1.0f;}
+    int time = level.waves.back().time;
+    if (!time){return 1.0f;}
+    else {
+        return std::min(static_cast<float>(tick) / static_cast<float>(time), 1.0f);
     }
 }
 

@@ -30,12 +30,22 @@ using tests::makeSetup;
 
 namespace {
 
+// A level that doesn't end by itself: one empty wave far in the future, so it isn't cleared at once
+// (a level without waves is cleared in its first tick, and then update() does nothing anymore).
+LevelConfig endlessLevel() {
+    LevelConfig level;
+    logic::Wave never;
+    never.time = 1000000;
+    level.waves.push_back(never);
+    return level;
+}
+
 
 // THE START OF A LEVEL =============================================================================
 
 void testStart() {
     const Setup setup = makeSetup();
-    const World world{setup.stats, LevelConfig{}, setup.factory};
+    const World world{setup.stats, endlessLevel(), setup.factory};
 
     check(world.getTick() == 0, "a new World starts at tick 0");
     check(setup.factory->mowers.size() == 5, "5 lawn mowers, made through the factory");
@@ -51,7 +61,7 @@ void testStart() {
 // The mowers already exist when the Score signs up: addObserverToAll must still reach them.
 void testObserverReachesExistingMowers() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto score = std::make_shared<RecordingObserver>();
     world.addObserverToAll(score);
 
@@ -63,7 +73,7 @@ void testObserverReachesExistingMowers() {
 // Every observer of addObserverToAll hears it, not just the first.
 void testTwoObservers() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto score = std::make_shared<RecordingObserver>();
     auto trace = std::make_shared<RecordingObserver>();
     world.addObserverToAll(score);
@@ -77,7 +87,7 @@ void testTwoObservers() {
 // The World doesn't keep an observer alive (weak_ptr): once it is gone, nothing crashes.
 void testObserverGone() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto score = std::make_shared<RecordingObserver>();
     std::weak_ptr<RecordingObserver> watch = score;
     world.addObserverToAll(score);
@@ -93,7 +103,7 @@ void testObserverGone() {
 // A shooter's shot becomes a projectile made through the factory, with the observers already on it.
 void testSpawnProjectile() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto score = std::make_shared<RecordingObserver>();
     world.addObserverToAll(score);
 
@@ -116,7 +126,7 @@ void testSpawnProjectile() {
 // A Sunflower's sun: SunCreated with the id, and the observers are on the sun itself too.
 void testSpawnSun() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto trace = std::make_shared<RecordingObserver>();
     world.addObserverToAll(trace);
 
@@ -140,7 +150,7 @@ void testSpawnSun() {
 // Every sun gets the next id: 0, 1, 2, ... (one counter, so ids never repeat).
 void testSunIdsCount() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto trace = std::make_shared<RecordingObserver>();
     world.addObserverToAll(trace);
 
@@ -160,7 +170,7 @@ void testSunIdsCount() {
 // No zombies yet: nothing ahead, nothing hit (and no crash on an empty list or empty cells).
 void testEmptyLawn() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     check(!world.hasZombieAhead(2, -1.0f), "no zombie ahead on an empty lawn");
     check(world.zombiesHitBy(*setup.factory->mowers[0]).empty(), "a mower hits nothing on an empty lawn");
     world.explode(logic::Cell{2, 4}, 1);
@@ -180,7 +190,7 @@ void testEmptyLawn() {
 
 void testTickCounts() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     for (int i = 0; i < 3; ++i) {
         world.update();
     }
@@ -191,7 +201,7 @@ void testTickCounts() {
 // it is (its lifetime counts down until it disappears).
 void testNewSunJoinsAtEndOfTick() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto trace = std::make_shared<RecordingObserver>();
     world.addObserverToAll(trace);
     const int lifetime = setup.stats->sun.lifetime;
@@ -211,7 +221,7 @@ void testNewSunJoinsAtEndOfTick() {
 // A new pea only moves from the next tick on, then flies off the lawn and is removed.
 void testProjectileFliesAndIsRemoved() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto trace = std::make_shared<RecordingObserver>();
     world.addObserverToAll(trace);
 
@@ -236,7 +246,7 @@ void testProjectileFliesAndIsRemoved() {
 // A triggered mower drives every tick, the others wait; once off the lawn it is removed.
 void testMowerDrivesAndIsRemoved() {
     const Setup setup = makeSetup();
-    World world{setup.stats, LevelConfig{}, setup.factory};
+    World world{setup.stats, endlessLevel(), setup.factory};
     auto trace = std::make_shared<RecordingObserver>();
     world.addObserverToAll(trace);
 
@@ -490,7 +500,7 @@ void testMowerKillsZombie() {
 // SKY SUN ==========================================================================================
 
 LevelConfig levelWithSkySun(int interval) {
-    LevelConfig level;
+    LevelConfig level = endlessLevel();
     level.skySunInterval = interval;
     return level;
 }
