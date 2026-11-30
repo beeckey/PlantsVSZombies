@@ -1,5 +1,6 @@
 #include "logic/config/LevelConfig.h"
 #include "logic/core/Event.h"
+#include "logic/score/Score.h"
 #include "logic/world/World.h"
 #include "tests/RecordingObserver.h"
 #include "tests/SpyFactory.h"
@@ -205,6 +206,44 @@ void testProgress() {
     check(tests::almostEqual(atZero.getProgress(), 1.0f), "a last wave at time 0: progress 1 (no division by 0)");
 }
 
+// THE SCORE IN A REAL LEVEL ========================================================================
+
+// The Score signs up like any observer and hears the whole level: one Basic shot dead, cleared with 5 mowers.
+void testScoreInALevel() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, makeLevel({wave(0, {3})}, 100), setup.factory};
+    auto score = std::make_shared<logic::Score>(setup.stats);
+    world.addObserverToAll(score);
+    world.plant(PlantType::Peashooter, Cell{3, 0});
+    runToEnd(world);
+
+    const logic::ScoreStats& points = setup.stats->score;
+    const int expected = setup.stats->zombies.at(ZombieType::Basic).reward + points.levelCleared + 5 * points.unusedLawnMower;
+    check(world.isCleared() && score->getScore() == expected,
+          "a Basic killed + level cleared + 5 unused mowers (got " + std::to_string(score->getScore()) + ")");
+}
+
+// The score carries over: the same Score in a second World keeps counting.
+void testScoreCarriesOver() {
+    const Setup setup = makeSetup();
+    auto score = std::make_shared<logic::Score>(setup.stats);
+    {
+        World first{setup.stats, makeLevel({wave(0, {2})}), setup.factory};
+        first.addObserverToAll(score);
+        runToEnd(first); // the mower kills the zombie: penalty, no reward, then cleared with 4
+    }
+    const int afterFirst = score->getScore();
+    const logic::ScoreStats& points = setup.stats->score;
+    check(afterFirst == points.lawnMowerTriggered + points.levelCleared + 4 * points.unusedLawnMower,
+          "level 1: mower penalty + level bonus + 4 unused mowers (got " + std::to_string(afterFirst) + ")");
+
+    World second{setup.stats, makeLevel({}), setup.factory};
+    second.addObserverToAll(score);
+    second.update();
+    check(score->getScore() == afterFirst + points.levelCleared + 5 * points.unusedLawnMower,
+          "level 2 adds to it: the score carries over");
+}
+
 } // namespace
 
 int main() {
@@ -216,6 +255,8 @@ int main() {
         testNotClearedWhileWavesRemain();
         testNoWaves();
         testProgress();
+        testScoreInALevel();
+        testScoreCarriesOver();
     } catch (const std::exception& error) {
         check(false, std::string("unexpected exception: ") + error.what());
     }

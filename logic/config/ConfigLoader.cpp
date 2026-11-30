@@ -198,6 +198,13 @@ namespace {
         const nlohmann::json& lawnMower = readObject(data, "lawn_mower", fileName, "");
         stats.lawnMower.speed = cellsPerSecondToWorldPerTick(readFloat(lawnMower, "speed", fileName, "lawn_mower"));
 
+        // SCORE ======================================================================================
+        const nlohmann::json& score = readObject(data, "score", fileName, "");
+        stats.score.sunCollected = readInt(score, "sun_collected", fileName, "score");
+        stats.score.levelCleared = readInt(score, "level_cleared", fileName, "score");
+        stats.score.lawnMowerTriggered = readInt(score, "lawn_mower_triggered", fileName, "score");
+        stats.score.unusedLawnMower = readInt(score, "unused_lawn_mower", fileName, "score");
+
         // EVERY TYPE PRESENT =========================================================================
         //step 8: every zombie and plant of the assignment must be in the file. The loops above only
         //        see what IS in the file, so check from the tables in Types.h what SHOULD be there.

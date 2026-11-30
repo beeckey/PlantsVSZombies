@@ -61,12 +61,21 @@ namespace logic {
     };
 
 
+    // The "score" section: points per event (lawnMowerTriggered is negative in the config: a penalty).
+    struct ScoreStats {
+        int sunCollected = 0;
+        int levelCleared = 0;
+        int lawnMowerTriggered = 0;
+        int unusedLawnMower = 0;
+    };
+
     struct Stats {
         std::map<ZombieType, ZombieStats> zombies;
         std::map<PlantType, PlantStats> plants;
         ProjectileStats projectile;
         SunStats sun;
         LawnMowerStats lawnMower;
+        ScoreStats score;
 
     };
 } // namespace logic

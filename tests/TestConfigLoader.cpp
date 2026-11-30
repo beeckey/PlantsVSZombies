@@ -120,6 +120,9 @@ void testRealSingleSections() {
           "sun fall speed: 0.5 cells/s converted vertically");
     check(almostEqual(stats.lawnMower.speed, logic::cellsPerSecondToWorldPerTick(4.0f), 0.0000001f),
           "lawn mower speed: 4 cells/s converted");
+    check(stats.score.sunCollected == 5 && stats.score.lawnMowerTriggered == -500 && stats.score.levelCleared == 1000
+              && stats.score.unusedLawnMower == 250,
+          "the score section (the mower penalty stays negative)");
 }
 
 // HELPERS FOR WRONG FILES ==========================================================================
@@ -154,7 +157,8 @@ struct StatsFile {
     std::map<std::string, std::string> sections{
         {"projectile", R"({ "speed": 5.0 })"},
         {"sun", R"({ "value": 25, "lifetime": 10.0, "fall_speed": 0.5 })"},
-        {"lawn_mower", R"({ "speed": 4.0 })"}};
+        {"lawn_mower", R"({ "speed": 4.0 })"},
+        {"score", R"({ "sun_collected": 5, "lawn_mower_triggered": -500, "level_cleared": 1000, "unused_lawn_mower": 250 })"}};
     bool withZombies = true;
     bool withPlants = true;
 
@@ -403,6 +407,17 @@ void testSingleSectionErrors() {
         {"sun", R"({ "value": 25.5, "lifetime": 10.0, "fall_speed": 0.5 })", "sun.value", "sun value 25.5"},
         {"lawn_mower", "{ }", "lawn_mower.speed", "lawn_mower without speed"},
         {"lawn_mower", R"({ "speed": "fast" })", "lawn_mower.speed", "lawn_mower speed is text"},
+        {"score", "", "score", "no score section"},
+        {"score", R"({ "lawn_mower_triggered": -500, "level_cleared": 1000, "unused_lawn_mower": 250 })",
+         "score.sun_collected", "score without sun_collected"},
+        {"score", R"({ "sun_collected": 5, "level_cleared": 1000, "unused_lawn_mower": 250 })",
+         "score.lawn_mower_triggered", "score without lawn_mower_triggered"},
+        {"score", R"({ "sun_collected": 5, "lawn_mower_triggered": -500, "unused_lawn_mower": 250 })",
+         "score.level_cleared", "score without level_cleared"},
+        {"score", R"({ "sun_collected": 5, "lawn_mower_triggered": -500, "level_cleared": 1000 })",
+         "score.unused_lawn_mower", "score without unused_lawn_mower"},
+        {"score", R"({ "sun_collected": 5.5, "lawn_mower_triggered": -500, "level_cleared": 1000, "unused_lawn_mower": 250 })",
+         "score.sun_collected", "score sun_collected 5.5"},
     };
     int number = 0;
     for (const Case& testCase : cases) {
