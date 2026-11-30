@@ -138,6 +138,11 @@ add_executable(pvz_test_wavespawner TestWaveSpawner.cpp)
 target_link_libraries(pvz_test_wavespawner PRIVATE headless)
 add_test(NAME wavespawner COMMAND pvz_test_wavespawner)
 
+# SEED BANK TESTS ======================================================================================
+add_executable(pvz_test_seedbank TestSeedBank.cpp)
+target_link_libraries(pvz_test_seedbank PRIVATE headless)
+add_test(NAME seedbank COMMAND pvz_test_seedbank)
+
 # WORLD TESTS ==========================================================================================
 add_executable(pvz_test_world TestWorld.cpp)
 target_link_libraries(pvz_test_world PRIVATE headless)
