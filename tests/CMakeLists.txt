@@ -183,3 +183,8 @@ add_executable(pvz_test_replayrunner TestReplayRunner.cpp)
 target_link_libraries(pvz_test_replayrunner PRIVATE headless)
 # Runs from the project root, so the test can read config/stats.json
 add_test(NAME replayrunner COMMAND pvz_test_replayrunner WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# HIGHSCORE TABLE TESTS ================================================================================
+add_executable(pvz_test_highscoretable TestHighscoreTable.cpp)
+target_link_libraries(pvz_test_highscoretable PRIVATE headless)
+add_test(NAME highscoretable COMMAND pvz_test_highscoretable)
