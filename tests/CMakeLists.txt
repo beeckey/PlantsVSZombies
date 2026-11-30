@@ -165,3 +165,9 @@ add_test(NAME worldend COMMAND pvz_test_worldend WORKING_DIRECTORY ${PROJECT_SOU
 add_executable(pvz_test_score TestScore.cpp)
 target_link_libraries(pvz_test_score PRIVATE headless)
 add_test(NAME score COMMAND pvz_test_score)
+
+# REPLAY PARSER TESTS (and the commands) ===============================================================
+add_executable(pvz_test_replayparser TestReplayParser.cpp)
+target_link_libraries(pvz_test_replayparser PRIVATE headless)
+# Runs from the project root, so the test can read config/stats.json
+add_test(NAME replayparser COMMAND pvz_test_replayparser WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
