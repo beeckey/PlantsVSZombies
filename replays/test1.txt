@@ -1,4 +1,4 @@
-# Level 1, seed 42 (see the replay list in .github/workflows/ci.yml): won without a lawn mower.
+# Level 1, seed 7 (see the replay list in .github/workflows/ci.yml): won, with the lawn mower of lane 0.
 # Sunflowers first, then Peashooters in every lane and Wall-nuts in front; every sun is collected one
 # tick after it is created.
 0 plant Sunflower 0 0

@@ -34,6 +34,20 @@ Run the programs from the project root, because the configuration files are read
 - `build-gui/game`: the graphical game
 - `ctest --test-dir build`: runs the tests
 
+### Headless
+
+```
+build/pvz_headless --stats config/stats.json --level levels/level1.json --seed 42 --replay replays/test1.txt [--trace]
+```
+
+The four arguments are required, in any order. The level is played as fast as possible: every tick first the actions of the replay at that tick, then one logic step, until the level is won or lost. At the end a summary is printed (result, ticks, score, sun, the zombies killed per type and the lawn mowers used). With `--trace`, one line per important event is printed first (sun created with its id, zombie spawned or killed, plant placed or destroyed, mower triggered), which helps to write a replay. Any error (a config file, a malformed replay line, an action the game doesn't allow) is printed to stderr, e.g. `replay line 4: not enough sun for Peashooter`, and the exit code is 1.
+
+A replay has one action per line: `<tick> plant <Plant> <row> <column>`, `<tick> shovel <row> <column>` or `<tick> collect_sun <id>`. Empty lines and lines starting with `#` are ignored.
+
+### Replays and CI
+
+`replays/test1-3.txt` are my own replays, each with its expected output next to it (`.expected`). The level and seed of each are in its first comment line and in the replay list of `.github/workflows/ci.yml`. The CI (the course's starter workflow) builds the full game with SFML, and builds the tests and `pvz_headless` with the address and undefined-behaviour sanitizers, runs every test and plays every replay twice against its `.expected` file. The same seed gives the same game on every platform (see the report), so an `.expected` file can be made on any machine: `build/pvz_headless ... > replays/testN.expected`. The CI can also make them on Linux when started by hand (Actions -> CI -> Run workflow, artifact `expected-replays`).
+
 ## Tests
 
 Every test file in `tests/` is its own executable, so `ctest` shows one test per file:
@@ -66,9 +80,20 @@ Every test file in `tests/` is its own executable, so `ctest` shows one test per
 | `levelloader` | `tests/TestLevelLoader.cpp` | Reading a level (sun, plants, waves, lanes or "random") and rejecting wrong levels with the exact key |
 | `singletons` | `tests/TestSingletons.cpp` | `Random` and `Stopwatch`: one instance, the same seed gives the same numbers, laps |
 | `modelfactory` | `tests/TestModelFactory.cpp` | Every type becomes the right class, with its stats, size and start position |
-| `world` | `tests/TestWorld.cpp` | The start of a level (5 mowers), observers on every entity, making projectiles and suns (ids, SunCreated) |
+| `wavespawner` | `tests/TestWaveSpawner.cpp` | Which zombies come at which tick, every wave once, waves at the same tick together |
+| `seedbank` | `tests/TestSeedBank.cpp` | Seed packets: buying (cost and cooldown), every invalid buy, the cooldown counting down |
+| `world` | `tests/TestWorld.cpp` | The tick order, new entities joining at the end of a tick, removing the dead, waves, sky sun, fights (pea hits the leftmost zombie, explosions, mowers) |
+| `worldactions` | `tests/TestWorldActions.cpp` | Planting, shoveling and collecting sun, every invalid action, and whole fights (eating, shooting, Sunflower sun) |
+| `worldend` | `tests/TestWorldEnd.cpp` | Mowers and game over, clearing a level (LevelCleared with the unused mowers), progress, the Score in a real level |
+| `score` | `tests/TestScore.cpp` | Every score modifier (rewards per zombie, no reward for mower kills, sun, mower penalty, level bonus) |
+| `replayparser` | `tests/TestReplayParser.cpp` | Reading replays, every kind of malformed line with its line number, and the commands |
+| `headlessobservers` | `tests/TestHeadlessObservers.cpp` | The trace lines and the summary, letter for letter |
+| `replayrunner` | `tests/TestReplayRunner.cpp` | The command line arguments, whole runs, determinism, and errors with their replay line |
+| `highscoretable` | `tests/TestHighscoreTable.cpp` | The top 5 (sorted, ties, cut to 5), saving and loading the file, a broken file |
+| `camera` | `tests/TestCamera.cpp` | World <-> pixel projection: corners, every cell, clicks, resizing (only built with the GUI) |
+| `animation` | `tests/TestAnimation.cpp` | Playing animations (loop, one-off, single image) and the real sprite pack (only built with the GUI) |
 
-The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`; `tests/RecordingObserver.h` is an observer that remembers every event it hears. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots, which zombie a pea hits, which plant it passes).
+The shared helpers (`check`, `almostEqual`) are in `tests/TestHelpers.h`; `tests/RecordingObserver.h` is an observer that remembers every event it hears; `tests/SpyFactory.h` is a factory that makes the real models but remembers them, so a test can reach entities the World owns. `tests/FakeWorldContext.h` is a fake world for the tests: the test decides what the entities see (a plant in front, a zombie ahead), and the fake remembers what they asked for (explosions, suns, shots, which zombie a pea hits, which plant it passes).
 
 A test file returns the number of failed checks, so `ctest` fails when it isn't 0.
 

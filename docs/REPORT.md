@@ -54,6 +54,23 @@ See `CLASS-DIAGRAMS.md` for the diagrams. Briefly explain here why you made thes
 - Every sun gets an id from one counter in the World (sky sun and Sunflower sun alike), so a replay can say which sun is collected.
 - `addObserverToAll` gives an observer (the Score, the trace) to the World and to every entity it makes, also the mowers that already exist.
 - `Random` and `Stopwatch` are Singletons (a static local in `getInstance()`, no copying). `Random` can be seeded, so the same seed gives the same game.
+- The same seed gives the same game on macOS and Linux. The standard distributions (`std::uniform_int_distribution`, ...) are implemented differently per standard library, but the numbers of `std::mt19937` are fixed by the C++ standard; so `Random` maps them itself (`% range` for a whole number, `/ 2^32` for a fraction). The logic library is also compiled with `-ffp-contract=off`, so an ARM Mac doesn't fuse a multiply and an add into one instruction that rounds differently. The replays and their `.expected` files can therefore be made on any machine.
+
+### Player actions, the end of a level and the score
+
+- Every action of the player is a `Command` (`PlantCommand`, `ShovelCommand`, `CollectSunCommand`) that calls `World::plant`, `shovel` or `collectSun`. A click in the GUI and a line in a replay make the same Commands, so both go through exactly the same code.
+- An action is called between two ticks ("step 0"). It checks everything first and throws an `InvalidActionError` with the reason before changing anything, so a failed action costs nothing: the World checks the cell (on the lawn, free) before the `SeedBank` checks the packet (in the level, not recharging) and the sun.
+- The `SeedBank` knows the packets (cost and cooldown from the stats, every packet ready at the start) and the sun counter; the cooldowns count down in step 9 of the tick.
+- Shoveling kills the plant (so `Died` is sent) and removes it at once, so the cell is free in the same tick.
+- The `WaveSpawner` gives the zombies of every wave whose time has come (`time <= tick`, so no wave is skipped, and waves at the same tick come together). A random lane is only drawn for a zombie that asks for one. Wave zombies join at once (step 1, before any list is looped over).
+- A sun falls from the sky at every multiple of the interval (the tick itself is the counter, like the waves), at a random x on the lawn and towards a random row; the x is drawn first, then the row.
+- A level is lost when a zombie reaches the left side of a lane whose mower is gone; it is cleared when every wave has come and every zombie is dead, and then `LevelCleared` carries the number of unused mowers. After the end, `update()` does nothing.
+- `Score` is an Observer that lives outside the World (the score carries over to the next level) and signs up with `addObserverToAll`. `HighscoreTable` is a separate class (one job each): the top 5 in a text file, written only by the GUI.
+
+### Headless
+
+- `ReplayParser` only checks the form of a line (malformed, decreasing tick, unknown plant name); the World decides whether the action is allowed, and `ReplayRunner` adds the replay line to its reason (`ReplayError`). Whole numbers are read with `std::from_chars`, so `12abc` is rejected.
+- `SummaryObserver` and `TraceObserver` are Observers like the Score; the trace gets the tick from the runner before every tick, because an event doesn't know its tick.
 
 ### Observer and errors
 
@@ -95,6 +112,12 @@ Chosen so far:
 | When a zombie reaches the left side | When its centre is at x <= -1 |
 | A triggered lawn mower | It drives right and kills every zombie in its lane it touches, without a reward |
 | An explosion and a zombie on the border of a cell | A zombie is in the cell that contains its centre |
+| Two zombies reach the left side of a lane at once, or one while the mower is still driving | The driving mower gets them too: not game over. Only a lane whose mower is gone loses the level |
+| A wave at time 0 / two waves at the same time | It comes on tick 0 / both come together |
+| The first sky sun | After one interval (tick = interval), not at tick 0 |
+| Collecting a sun twice in the same tick | The second time is an invalid action (the sun is collected, even though it is only removed at the end of the tick) |
+| Seed packets at the start of a level | Every packet is ready (no first recharge) |
+| The score after losing mowers | The score may go below 0 |
 
 ## Extras and score
 

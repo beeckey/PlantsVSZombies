@@ -12,8 +12,10 @@
 # from scratch. Private repositories have a limited number of free minutes per month.
 #
 # Own addition: a third job, "expected", only when started by hand (Actions tab -> CI -> Run workflow).
-# It writes the .expected file of every replay ON LINUX and offers them as a download, because the
-# random distributions differ between Linux and macOS (the same seed can give another game on a Mac).
+# It writes the .expected file of every replay on Linux and offers them as a download. Normally not needed:
+# Random maps the numbers of std::mt19937 itself (no standard distributions) and the logic is compiled
+# with -ffp-contract=off, so the same seed gives the same game on macOS and Linux and the .expected files
+# can be made on any machine.
 
 name: CI
 
@@ -130,9 +132,9 @@ jobs:
           }
 
           # >>> Add your replays here, at least three: level file, seed, replay file.
-          check levels/level1.json 42 replays/test1.txt
-          check levels/level2.json 42 replays/test2.txt
-          check levels/level3.json 7  replays/test3.txt
+          check levels/level1.json 7  replays/test1.txt
+          check levels/level2.json 1  replays/test2.txt
+          check levels/level3.json 42 replays/test3.txt
           # <<<
 
           exit $failed
@@ -161,9 +163,9 @@ jobs:
             build/pvz_headless --stats config/stats.json --level "$level" --seed "$seed" --replay "$replay" \
               > "${replay%.txt}.expected"
           }
-          write levels/level1.json 42 replays/test1.txt
-          write levels/level2.json 42 replays/test2.txt
-          write levels/level3.json 7  replays/test3.txt
+          write levels/level1.json 7  replays/test1.txt
+          write levels/level2.json 1  replays/test2.txt
+          write levels/level3.json 42 replays/test3.txt
 
       - name: Upload them
         uses: actions/upload-artifact@v4

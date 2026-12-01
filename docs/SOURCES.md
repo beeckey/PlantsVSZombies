@@ -14,7 +14,12 @@
   - fixing `Rect::intersects`;
   - writing the tests (`tests/TestHelpers.h`, `tests/TestRect.cpp`, `tests/TestEntityModel.cpp`) and `tests/CMakeLists.txt`;
   - adding the section comments in `logic/core/Types.h`;
-  - copying the zombie stats from appendix A.1 of the assignment into `config/stats.json`.
+  - copying the zombie stats from appendix A.1 of the assignment into `config/stats.json`;
+  - from then on, for every class: the declarations with empty bodies and a walkthrough, after which I wrote the implementations, and a review of my code;
+  - writing all tests in `tests/` (including `SpyFactory.h`, `RecordingObserver.h` and `FakeWorldContext.h`);
+  - filling in the three level files (`levels/level1-3.json`) and the replays (`replays/test1-3.txt`, made with a small script that plays a level);
+  - filling in the course's starter CI workflow (the test step, the replay list, and an own job that makes the `.expected` files on Linux);
+  - finding the rule bug of two zombies reaching a lawn mower in the same tick.
 
 ## Libraries
 - Lohmann, N. JSON for Modern C++ (nlohmann/json), version 3.12.0. GitHub. https://github.com/nlohmann/json. Used to read the configuration files; fetched through CMake (FetchContent).

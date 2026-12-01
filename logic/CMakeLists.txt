@@ -37,3 +37,5 @@ add_library(logic STATIC commands/CollectSunCommand.cpp
 # INCLUDE TO ROOT ===================================================================================
 target_include_directories(logic PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(logic PRIVATE nlohmann_json::nlohmann_json)
+# Floating-point the same on every platform (no fused multiply-add on ARM): replays give the same output everywhere
+target_compile_options(logic PRIVATE -ffp-contract=off)

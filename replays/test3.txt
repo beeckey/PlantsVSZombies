@@ -1,5 +1,5 @@
-# Level 3, seed 7 (see the replay list in .github/workflows/ci.yml): lost. Only Sunflowers, Peashooters
-# and Wall-nuts are not enough against the huge wave.
+# Level 3, seed 42 (see the replay list in .github/workflows/ci.yml): lost. Only Sunflowers, Peashooters
+# and Wall-nuts are not enough against the zombies of level 3.
 0 plant Sunflower 0 0
 420 collect_sun 0
 450 plant Sunflower 1 0
@@ -35,19 +35,15 @@
 4650 plant WallNut 2 7
 4740 collect_sun 22
 4861 collect_sun 23
-5190 collect_sun 24
-5401 collect_sun 25
-5401 plant Peashooter 2 2
-5640 collect_sun 26
-5941 collect_sun 27
-6060 collect_sun 28
+5401 collect_sun 24
+5640 collect_sun 25
+5640 plant Peashooter 2 2
+5941 collect_sun 26
+6090 collect_sun 27
 6450 plant WallNut 1 7
-6481 collect_sun 29
-6630 collect_sun 30
-7021 collect_sun 31
-7021 plant Peashooter 1 2
-7080 collect_sun 32
-7561 collect_sun 33
-8070 collect_sun 34
-8101 collect_sun 35
-8250 plant WallNut 3 7
+6481 collect_sun 28
+7021 collect_sun 29
+7530 collect_sun 30
+7561 collect_sun 31
+7561 plant Peashooter 1 2
+8101 collect_sun 32

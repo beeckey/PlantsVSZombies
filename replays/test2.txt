@@ -1,5 +1,5 @@
-# Level 2, seed 42 (see the replay list in .github/workflows/ci.yml): won, but four lawn mowers are
-# needed (the Pole Vaulters and the Buckethead get through).
+# Level 2, seed 1 (see the replay list in .github/workflows/ci.yml): lost. The mowers of lanes 0 and 4
+# are used, then a zombie enters the house: Peashooters and Wall-nuts alone are not enough here.
 0 plant Sunflower 0 0
 420 collect_sun 0
 450 plant Sunflower 1 0
@@ -35,45 +35,27 @@
 4740 collect_sun 22
 4801 collect_sun 23
 4801 plant WallNut 2 7
-5070 collect_sun 24
-5190 collect_sun 25
-5281 collect_sun 26
-5640 collect_sun 27
-5640 plant Peashooter 2 2
-5761 collect_sun 28
-6090 collect_sun 29
-6180 collect_sun 30
-6241 collect_sun 31
-6510 collect_sun 32
+5190 collect_sun 24
+5281 collect_sun 25
+5640 collect_sun 26
+5761 collect_sun 27
+5761 plant Peashooter 2 2
+6090 collect_sun 28
+6180 collect_sun 29
+6241 collect_sun 30
 6601 plant WallNut 1 7
-6630 collect_sun 33
-6630 plant Peashooter 1 2
-6721 collect_sun 34
-7080 collect_sun 35
-7201 collect_sun 36
-7530 collect_sun 37
-7620 collect_sun 38
-7681 collect_sun 39
-7950 collect_sun 40
-8070 collect_sun 41
-8161 collect_sun 42
+6630 collect_sun 31
+6721 collect_sun 32
+7080 collect_sun 33
+7080 plant Peashooter 1 2
+7201 collect_sun 34
+7530 collect_sun 35
+7681 collect_sun 36
+8070 collect_sun 37
+8161 collect_sun 38
 8401 plant WallNut 3 7
-8401 plant Peashooter 3 2
-8520 collect_sun 43
-8641 collect_sun 44
-8851 plant Peashooter 0 2
-8970 collect_sun 45
-9060 collect_sun 46
-9121 collect_sun 47
-9301 plant Peashooter 4 2
-9390 collect_sun 48
-9510 collect_sun 49
-9601 collect_sun 50
-9960 collect_sun 51
-10081 collect_sun 52
-10201 plant WallNut 0 7
-10561 collect_sun 53
-10830 collect_sun 54
-10950 collect_sun 55
-11041 collect_sun 56
-11521 collect_sun 57
+8520 collect_sun 39
+8520 plant Peashooter 3 2
+8641 collect_sun 40
+8970 collect_sun 41
+9121 collect_sun 42
