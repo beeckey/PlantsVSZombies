@@ -1,4 +1,5 @@
 #include "gui/ConcreteFactory.h"
+#include "gui/views/ZombieView.h"
 #include "logic/model/LawnMower.h"
 #include "logic/model/Plant.h"
 #include "logic/model/Projectile.h"
@@ -7,8 +8,9 @@
 
 namespace gui {
 
-ConcreteFactory::ConcreteFactory(std::shared_ptr<const logic::Stats> stats, const TextureAtlas& atlas) : models{std::move(stats)},
-    atlas{atlas} {
+// TODO: also keep the callback (std::move)
+ConcreteFactory::ConcreteFactory(std::shared_ptr<const logic::Stats> stats, const TextureAtlas& atlas, ViewCallback onViewCreated) : models{std::move(stats)},
+    atlas{atlas}, onViewCreated{std::move(onViewCreated)} {
 }
 
 std::unique_ptr<logic::Plant> ConcreteFactory::createPlant(logic::PlantType type, logic::Cell cell) {
@@ -16,7 +18,11 @@ std::unique_ptr<logic::Plant> ConcreteFactory::createPlant(logic::PlantType type
 }
 
 std::unique_ptr<logic::Zombie> ConcreteFactory::createZombie(logic::ZombieType type, int lane) {
-    return models.makeZombie(type, lane);
+    std::unique_ptr<logic::Zombie> zombie = models.makeZombie(type, lane);
+    auto view = std::make_shared<ZombieView>(atlas, zombie->getPosition(), lane, type);
+    zombie->addObserver(view);
+    onViewCreated(view);
+    return zombie;
 }
 
 std::unique_ptr<logic::Projectile> ConcreteFactory::createProjectile(const logic::Shot& shot) {

@@ -2,19 +2,25 @@
 #define PVZ_GUI_CONCRETEFACTORY_H
 
 #include "gui/TextureAtlas.h"
+#include "gui/views/EntityView.h"
 #include "logic/factory/AbstractFactory.h"
 #include "logic/factory/ModelFactory.h"
 
+#include <functional>
 #include <memory>
 
 namespace gui {
 
 // The factory of the graphical game (Abstract Factory): the World asks it for entities and gets the bare
 // models of the ModelFactory, each with its view already attached as an observer. The World never knows
-// that views exist. (In this step it only passes the models on; the views follow in the next step.)
+// that views exist. Every new view is handed to the LevelState (onViewCreated), which owns and draws it.
+// (Only zombies have a view so far; the other views follow.)
 class ConcreteFactory final : public logic::AbstractFactory {
 public:
-    ConcreteFactory(std::shared_ptr<const logic::Stats> stats, const TextureAtlas& atlas);
+    // Called with every new view, so the LevelState can keep it.
+    using ViewCallback = std::function<void(std::shared_ptr<EntityView>)>;
+
+    ConcreteFactory(std::shared_ptr<const logic::Stats> stats, const TextureAtlas& atlas, ViewCallback onViewCreated);
 
     [[nodiscard]] std::unique_ptr<logic::Plant> createPlant(logic::PlantType type, logic::Cell cell) override;
     [[nodiscard]] std::unique_ptr<logic::Zombie> createZombie(logic::ZombieType type, int lane) override;
@@ -25,6 +31,7 @@ public:
 private:
     logic::ModelFactory models;
     const TextureAtlas& atlas;
+    ViewCallback onViewCreated;
 };
 
 } // namespace gui

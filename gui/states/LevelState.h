@@ -4,17 +4,19 @@
 #include "gui/Camera.h"
 #include "gui/ConcreteFactory.h"
 #include "gui/states/State.h"
+#include "gui/views/EntityView.h"
 #include "logic/world/World.h"
 
 #include <SFML/Graphics/Texture.hpp>
 
 #include <cstddef>
 #include <memory>
+#include <vector>
 
 namespace gui {
 
-// Playing one level: makes a new World for it (with a ConcreteFactory), runs its ticks and draws it.
-// The input (seed packets, clicks) and the views of the entities follow in the next steps.
+// Playing one level: makes a new World for it (with a ConcreteFactory), runs its ticks and draws it with the
+// views of its entities. The input (seed packets, clicks) follows in the next step.
 class LevelState final : public State {
 public:
     // levelIndex: which level of context.levels (0 = the first). Throws a ConfigError when its file is wrong.
@@ -23,8 +25,9 @@ public:
     void handleEvent(const sf::Event& event) override;
     // One logic step: world->update().
     void tick() override;
+    // Every view animates; finished views are removed.
     void update(float dt) override;
-    // The lawn (background_day.png); the entities follow.
+    // The lawn (background_day.png), then every view in draw order (row by row, then by layer).
     void render() override;
 
 private:
@@ -33,6 +36,7 @@ private:
     sf::Texture background;
     std::shared_ptr<ConcreteFactory> factory;
     std::unique_ptr<logic::World> world;
+    std::vector<std::shared_ptr<EntityView>> views;
 };
 
 } // namespace gui
