@@ -14,6 +14,7 @@ add_library(gui STATIC Animation.cpp
         states/LevelState.cpp
         states/MenuState.cpp
         states/PausedState.cpp
+        states/State.cpp
         views/EntityView.cpp
         views/LawnMowerView.cpp
         views/PlantView.cpp

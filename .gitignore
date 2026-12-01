@@ -73,3 +73,9 @@ Testing/
 # CLion
 .idea/
 cmake-build-*/
+
+# The scoreboard of the graphical game (written while playing)
+highscores.txt
+
+# Other build folders (e.g. build-gui for the graphical game)
+build-*/

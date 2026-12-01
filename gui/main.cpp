@@ -1,21 +1,18 @@
-#include <SFML/Graphics.hpp>
+#include "gui/Game.h"
+#include "logic/errors/PvzError.h"
 
+#include <iostream>
+
+// The graphical game. Run it from the project root (it reads config/, levels/ and assets/).
+// TODO: try: gui::Game game; game.run(); return 0; catch (const logic::PvzError& error): print it to std::cerr, return 1
+// TODO: (later an ErrorState shows such errors in the window instead)
 int main() {
-    sf::RenderWindow window(sf::VideoMode({800, 600}), "Plants V.S. Zombies");
-
-    while (window.isOpen()) {
-        // Haal één voor één alle events op (klikken, toetsen, sluiten, ...)
-        // pollEvent geeft een std::optional terug: leeg als er geen events meer zijn
-        while (const std::optional event = window.pollEvent())
-            // Check of het event "venster sluiten" is (op het rode kruisje klikken)
-                if (event->is<sf::Event::Closed>())
-                    // Sluit het venster, waardoor de while-lus stopt
-                        window.close();
-
-        // Wis het venster en vul het met groen
-        window.clear(sf::Color::Green);
-
-        // Toon wat getekend werd op het scherm
-        window.display();
+    try {
+        gui::Game game;
+        game.run();
+        return 0;
+    } catch (const logic::PvzError& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
     }
 }
