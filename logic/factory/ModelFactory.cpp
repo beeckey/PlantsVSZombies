@@ -33,7 +33,7 @@ ModelFactory::ModelFactory(std::shared_ptr<const Stats> stats) : stats{std::move
 
 std::unique_ptr<Plant> ModelFactory::makePlant(PlantType type, Cell cell) const {
     const Vec2 position = Lawn::cellToWorld(cell);
-    const PlantStats& plantStats = stats->plants.at(type);
+    const PlantStats& plantStats = stats -> plants.at(type);
     switch (type) {
         case PlantType::CherryBomb:
             return std::make_unique<CherryBomb>(position, PLANT_WIDTH, PLANT_HEIGHT, cell, plantStats);
