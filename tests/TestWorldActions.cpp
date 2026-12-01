@@ -338,6 +338,25 @@ void testSunflowerSunCanBeCollected() {
     check(world.getSeedBank().getSun() == setup.stats->sun.value, "and the sun counter goes up");
 }
 
+// sunAt: which sun lies under a click (a question; collecting stays collectSun).
+void testSunAt() {
+    const Setup setup = makeSetup();
+    World world{setup.stats, makeLevel(0), setup.factory};
+    world.spawnSun(logic::Vec2{0.0f, 0.0f}); // id 0
+    check(!world.sunAt(logic::Vec2{0.0f, 0.0f}).has_value(), "a sun made this tick can't be clicked yet (it joins at the end)");
+    world.update();
+    check(world.sunAt(logic::Vec2{0.0f, 0.0f}) == 0, "the middle of sun 0: sun 0");
+    check(world.sunAt(logic::Vec2{0.02f, -0.02f}) == 0, "a bit off the middle, still on it: sun 0");
+    check(!world.sunAt(logic::Vec2{0.5f, 0.0f}).has_value(), "far from it: no sun");
+
+    world.spawnSun(logic::Vec2{0.0f, 0.0f}); // id 1, exactly on top of sun 0
+    world.update();
+    check(world.sunAt(logic::Vec2{0.0f, 0.0f}) == 1, "two suns on top of each other: the one made last (drawn on top)");
+
+    world.collectSun(1);
+    check(world.sunAt(logic::Vec2{0.0f, 0.0f}) == 0, "a collected sun can't be clicked anymore: the one below");
+}
+
 } // namespace
 
 int main() {
@@ -352,6 +371,7 @@ int main() {
         testShovelErrors();
         testCollectSun();
         testExpiredSun();
+        testSunAt();
         testZombieEatsPlant();
         testZombieOtherLanePasses();
         testPeashooterKillsZombie();

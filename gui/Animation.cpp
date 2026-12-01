@@ -31,6 +31,11 @@ bool Animation::isDone() const {
     return clip -> fps * time >= static_cast<float>(clip -> frames.size());
 }
 
+bool Animation::hasPlayedOnce() const {
+    if (clip == nullptr) { return true; }
+    return time * clip -> fps >= static_cast<float>(clip -> frames.size());
+}
+
 const AnimationClip* Animation::getClip() const {
     return clip;
 }

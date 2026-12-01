@@ -1,5 +1,6 @@
 #include "gui/ConcreteFactory.h"
 #include "gui/views/LawnMowerView.h"
+#include "gui/views/PlantView.h"
 #include "gui/views/ProjectileView.h"
 #include "gui/views/SunView.h"
 #include "gui/views/ZombieView.h"
@@ -11,13 +12,16 @@
 
 namespace gui {
 
-// TODO: also keep the callback (std::move)
 ConcreteFactory::ConcreteFactory(std::shared_ptr<const logic::Stats> stats, const TextureAtlas& atlas, ViewCallback onViewCreated) : models{std::move(stats)},
     atlas{atlas}, onViewCreated{std::move(onViewCreated)} {
 }
 
 std::unique_ptr<logic::Plant> ConcreteFactory::createPlant(logic::PlantType type, logic::Cell cell) {
-    return models.makePlant(type, cell);
+    std::unique_ptr<logic::Plant> plant = models.makePlant(type, cell);
+    auto view = std::make_shared<PlantView>(atlas, plant->getPosition(), cell, type);
+    plant->addObserver(view);
+    onViewCreated(view);
+    return plant;
 }
 
 std::unique_ptr<logic::Zombie> ConcreteFactory::createZombie(logic::ZombieType type, int lane) {

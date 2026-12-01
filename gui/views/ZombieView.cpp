@@ -18,6 +18,11 @@ void ZombieView::onModelEvent(const logic::Event& event) {
         if (event.identifier == "Vaulting"){hasVaulted = true;}
         play(clipFor(event.identifier));
     }
+
+    if (event.type == logic::EventType::Died and !isDying) {
+        isDying = true;                     // killed without a last update (a mower): fall over anyway
+        play(clipFor("Dying"));
+    }
 }
 
 sf::Vector2f ZombieView::anchor(const Camera& camera) const {

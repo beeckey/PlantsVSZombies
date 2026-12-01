@@ -20,6 +20,9 @@ public:
     [[nodiscard]] const Frame& currentFrame() const;
     // A one-off clip (loop false) that has shown its last frame. A looping clip is never done.
     [[nodiscard]] bool isDone() const;
+    // True once every frame was shown at least once, also for a looping clip ("shoot" is marked as looping,
+    // but a plant plays it once per pea).
+    [[nodiscard]] bool hasPlayedOnce() const;
     // Which clip is playing (nullptr before the first play), e.g. to not restart "walk" while walking.
     [[nodiscard]] const AnimationClip* getClip() const;
 

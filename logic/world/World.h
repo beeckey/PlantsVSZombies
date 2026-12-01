@@ -15,6 +15,7 @@
 #include "logic/world/WorldContext.h"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace logic {
@@ -45,6 +46,10 @@ public:
 
     // For the HUD: the packets and the sun counter.
     [[nodiscard]] const SeedBank& getSeedBank() const;
+    // For a click on the lawn: the id of a sun that is still there whose hitbox contains this world position
+    // (the one made last when several overlap: it lies on top), or nothing. A question, not an action:
+    // collecting stays collectSun(id), so the GUI and the replays use the same action.
+    [[nodiscard]] std::optional<int> sunAt(Vec2 position) const;
 
     // One tick (1/60 s) of the level, always in the same order (see World.cpp). Entities made during
     // the tick only join at the end of it; dead entities are removed at the end of it.

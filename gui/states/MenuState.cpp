@@ -13,7 +13,7 @@ MenuState::MenuState(StateManager& manager, GameContext& context) : State(manage
 }
 
 void MenuState::handleEvent(const sf::Event& event) {
-    if (const auto* click = event.getIf<sf::Event::MouseButtonReleased>()) {
+    if (const auto* click = event.getIf<sf::Event::MouseButtonPressed>()) {
         const sf::Vector2f pixel {static_cast<float>(click -> position.x),
         static_cast<float>(click -> position.y)};
         if (click -> button  == sf::Mouse::Button::Left and playButton.contains(pixel)) {

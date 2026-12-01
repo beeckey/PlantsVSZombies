@@ -69,6 +69,18 @@ void World::collectSun(int id) {
     found -> collect();
 }
 
+std::optional<int> World::sunAt(Vec2 position) const {
+    std::optional<int> found;
+    for (const std::unique_ptr<Sun>& sun : suns) {
+        const Rect hitbox = sun -> getHitbox();
+        if (!sun -> isDead() and position.x >= hitbox.left() and position.x <= hitbox.right()
+            and position.y >= hitbox.top() and position.y <= hitbox.bottom()) {
+            found = sun->getId();          // keep going: the last one lies on top
+            }
+    }
+    return found;
+}
+
 const SeedBank& World::getSeedBank() const {
     return seedBank;
 }
