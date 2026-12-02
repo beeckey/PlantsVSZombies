@@ -26,6 +26,8 @@ private:
     sf::RenderWindow window;
     GameContext context;
     StateManager states;
+    // Whether the left mouse button was down in the previous frame, to see the moment a click starts.
+    bool mouseWasDown = false;
 };
 
 } // namespace gui

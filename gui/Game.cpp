@@ -4,6 +4,8 @@
 #include "logic/util/Random.h"
 #include "logic/util/Stopwatch.h"
 #include "logic/errors/ConfigError.h"
+#include <SFML/Window/Mouse.hpp>
+
 #include <random>
 
 namespace gui {
@@ -48,14 +50,28 @@ void Game::run() {
             accumulator -= TICK_SECONDS;            //tick done
         }
 
-        // 3. the events
+        // 3. the events (a left click is not taken from here, see 3b)
         while (const std::optional event = window.pollEvent()) { //while there are events
             if (event -> is<sf::Event::Closed>()) {               //close window
                 window.close();
+            } else if (const auto* press = event -> getIf<sf::Event::MouseButtonPressed>();
+                       press != nullptr and press -> button == sf::Mouse::Button::Left) {
+                // ignored: left clicks come from 3b, so a click never counts twice
             } else {
                 states.handleEvent(*event);                     //do event
             }
         }
+
+        // 3b. a left click: the button is down now and was up in the previous frame. Asked every frame
+        //     instead of waiting for an event, because on macOS the click event often doesn't arrive.
+        const bool mouseDown = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
+        if (mouseDown and !mouseWasDown) {
+            sf::Event::MouseButtonPressed click;
+            click.button = sf::Mouse::Button::Left;
+            click.position = sf::Mouse::getPosition(window);    // relative to the window
+            states.handleEvent(sf::Event{click});
+        }
+        mouseWasDown = mouseDown;
 
         // 4-6. animations, draw, switch
         states.update(dt);      //animations all update with same time instance
