@@ -71,13 +71,14 @@ void testSunCountOverTime() {
     check(context.sunCount == 10, "10 suns in 100 ticks");
 }
 
-// The sun appears where the Sunflower stands.
+// The sun appears on the Sunflower's face: at its x, a fifth of a cell above the middle of its cell.
 void testSunPosition() {
     tests::FakeWorldContext context;
     Sunflower sunflower = makeSunflower(5, 10);
     updateTicks(sunflower, context, 5);
     check(almostEqual(context.lastSunPosition.x, 0.4f), "sun at the Sunflower's x");
-    check(almostEqual(context.lastSunPosition.y, 0.2f), "sun at the Sunflower's y");
+    check(almostEqual(context.lastSunPosition.y, 0.2f - logic::CELL_HEIGHT * 0.2f),
+          "sun a fifth of a cell above the Sunflower's middle (its face)");
 }
 
 // An eaten Sunflower makes no more suns (before World removes it).

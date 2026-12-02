@@ -1,6 +1,9 @@
 #include "gui/states/LevelState.h"
 #include "gui/GameContext.h"
 #include "gui/StateManager.h"
+#include "gui/states/GameEndState.h"
+#include "gui/states/LevelClearedState.h"
+#include "gui/states/PausedState.h"
 #include <SFML/Graphics/Sprite.hpp>
 #include "logic/config/ConfigLoader.h"
 #include "logic/errors/ConfigError.h"
@@ -23,6 +26,14 @@ LevelState::LevelState(StateManager& manager, GameContext& context, std::size_t 
 }
 
 void LevelState::handleEvent(const sf::Event& event) {
+    //0. pause game
+    if (const auto* key = event.getIf<sf::Event::KeyPressed>()) {
+        if (key->code == sf::Keyboard::Key::Escape) {
+            manager.push(std::make_unique<PausedState>(manager, context));
+        }
+        return;
+    }
+
     //1. Is it release click? If not, don't do anything
     const auto* click = event.getIf<sf::Event::MouseButtonPressed>();
     if (click == nullptr) { return; }
@@ -66,6 +77,16 @@ void LevelState::tick() {
 void LevelState::update(float dt) {
     for (const std::shared_ptr<EntityView>& view : views) { view -> animate(dt); }
     std::erase_if(views, [](const std::shared_ptr<EntityView>& view) { return view -> isFinished(); });
+
+    if (world -> isLost()) {
+        manager.push(std::make_unique<GameEndState>(manager, context, false));
+    } else if (world -> isCleared()) {
+        if (levelIndex + 1 == context.levels.size()) {
+            manager.push(std::make_unique<GameEndState>(manager, context, true));          // the last level: won the game
+        } else {
+            manager.push(std::make_unique<LevelClearedState>(manager, context, levelIndex));
+        }
+    }
 }
 
 void LevelState::render() {
