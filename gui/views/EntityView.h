@@ -26,13 +26,14 @@ public:
     // row: its lane, for the draw order.
     EntityView(const TextureAtlas& atlas, logic::Vec2 position, int row);
 
-    // Template Method: what every view does with an event (Moved -> the new position), then onModelEvent,
-    // where each kind of view reacts in its own way.
+    // Template Method: what every view does with an event (Moved -> the new position, Damaged -> a white flash,
+    // SlowStarted / SlowEnded -> blue or not), then onModelEvent, where each kind of view reacts in its own way.
     void onEvent(const logic::Event& event) override;
     // dt: the real seconds since the last frame. Virtual: a view may check here whether a one-off animation
     // (death, ...) has finished.
     virtual void animate(float dt);
-    // The current frame of the animation, with the clip's origin on anchor(camera).
+    // The current frame of the animation, with the clip's origin on anchor(camera); tinted blue while slowed, and
+    // drawn a second time on top with additive blending (so: brighter, whiter) while it flashes.
     void draw(sf::RenderWindow& window, const Camera& camera) const;
 
     // Drawn row by row (top row first), and within a row by layer: mower 0, plant 1, zombie 2, projectile 3.
@@ -58,7 +59,12 @@ protected:
     int row = 0;
 
 private:
+    // How long a hit makes the view flash white (seconds).
+    static constexpr float FLASH_SECONDS = 0.1f;
+
     bool finished = false;
+    float flashTimeLeft = 0.0f;
+    bool slowed = false;
 };
 
 } // namespace gui

@@ -173,6 +173,29 @@ void testArmourLost() {
     check(overflow.observer->count(EventType::ArmourLost) == 1, "armour is only lost once");
 }
 
+// Every zombie event carries the armour left (a view shows a dented cone with it); 0 once it is gone.
+void testArmourInEvents() {
+    Watched watched(100, 90);
+    watched.zombie.takeDamage(30);
+    check(watched.observer->first(EventType::Damaged).armour == 60, "Damaged carries the armour left: 90 - 30 = 60");
+    watched.zombie.takeDamage(100);
+    check(watched.observer->first(EventType::ArmourLost).armour == 0, "ArmourLost: 0 armour left");
+    check(watched.observer->received.back().type == EventType::Damaged && watched.observer->received.back().armour == 0,
+          "the Damaged after it: 0 too");
+
+    Watched basic(100, 0);
+    basic.zombie.takeDamage(10);
+    check(basic.observer->first(EventType::Damaged).armour == 0, "a zombie without armour sends 0 (not -1)");
+
+    Watched mover(100, 40);
+    tests::FakeWorldContext context;
+    mover.zombie.update(context);
+    check(mover.observer->count(EventType::Moved) > 0 && mover.observer->first(EventType::Moved).armour == 40,
+          "other events (Moved) carry the armour as well");
+
+    check(Event{}.armour == -1, "an event that isn't about a zombie: -1 (not about armour)");
+}
+
 // Deadly damage: Damaged first, Died last, and nothing after Died.
 void testDeadlyDamageOrder() {
     Watched watched;
@@ -274,6 +297,7 @@ int main() {
     testDamagedValueIsHealthLeft();
     testDamagedOnArmour();
     testArmourLost();
+    testArmourInEvents();
     testDeadlyDamageOrder();
     testKillSendsDied();
     testDiesOnlyOnce();

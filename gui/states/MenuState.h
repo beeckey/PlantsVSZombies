@@ -3,6 +3,7 @@
 
 #include "gui/Button.h"
 #include "gui/states/State.h"
+#include <SFML/Graphics/Texture.hpp>
 
 namespace gui {
 
@@ -18,6 +19,7 @@ public:
 
 private:
     Button playButton;
+    sf::Texture background;
 };
 
 } // namespace gui

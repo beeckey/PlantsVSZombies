@@ -28,7 +28,8 @@ public:
 
     // A packet that is recharging is darkened from the top as far as it still has to recharge; one the player
     // can't afford is grey; the selected packet (or shovel) is lifted a bit.
-    void draw(sf::RenderWindow& window, const logic::World& world, const LevelInput& input) const;
+    // score: the score of the game so far (the Score lives outside the World), shown under the progress bar.
+    void draw(sf::RenderWindow& window, const logic::World& world, const LevelInput& input, int score) const;
 
     // Which packet lies at this pixel, or nothing.
     [[nodiscard]] std::optional<logic::PlantType> packetAt(sf::Vector2f pixel, const logic::World& world) const;

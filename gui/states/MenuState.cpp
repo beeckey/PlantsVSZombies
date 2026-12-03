@@ -5,11 +5,17 @@
 #include <SFML/Graphics/Text.hpp>
 #include <string>
 #include <vector>
+#include "logic/errors/ConfigError.h"
+#include <SFML/Graphics/Sprite.hpp>
+#include <SFML/Graphics/RectangleShape.hpp>
 
 namespace gui {
 
 MenuState::MenuState(StateManager& manager, GameContext& context) : State(manager, context),
     playButton{sf::FloatRect{{300.0f, 450.0f}, {200.0f, 60.0f}}, "Play"} {
+    if (!background.loadFromFile("assets/titlescreen.jpg")) {
+        throw logic::ConfigError{"assets/titlescreen.jpg", "", "cannot load the main menu background"};
+    }
 }
 
 void MenuState::handleEvent(const sf::Event& event) {
@@ -28,6 +34,13 @@ void MenuState::update(float dt) {
 }
 
 void MenuState::render() {
+    sf::Sprite sprite{background};        // 800 x 600: exactly the window, at (0, 0)
+    context.window.draw(sprite);
+
+    sf::RectangleShape shade{{800.0f, 600.0f}};
+    shade.setFillColor(sf::Color{0, 0, 0, 120}); // darker, so the white text stays readable
+    context.window.draw(shade);
+
     sf::Text title{context.font, "Plants vs. Zombies", 48};
     title.setPosition({200.0f, 60.0f});
     context.window.draw(title);

@@ -25,7 +25,7 @@ namespace {
 Hud::Hud(const TextureAtlas& atlas, const sf::Font& font) : atlas{atlas}, font{font} {
 }
 
-void Hud::draw(sf::RenderWindow& window, const logic::World& world, const LevelInput& input) const {
+void Hud::draw(sf::RenderWindow& window, const logic::World& world, const LevelInput& input, int score) const {
     const logic::SeedBank& bank = world.getSeedBank();
 
     // 1. the seed bank and the sun counter
@@ -91,6 +91,11 @@ void Hud::draw(sf::RenderWindow& window, const logic::World& world, const LevelI
     sf::Sprite fullBar{atlas.getPage(meter.page), full};
     fullBar.setPosition({620.0f, 25.0f});                                    // on top of the empty one
     window.draw(fullBar);
+
+    // 6. draw score in HUD
+    sf::Text scoreText{font, "Score: " + std::to_string(score), 18};
+    scoreText.setPosition({640.0f, 50.0f});
+    window.draw(scoreText);
 }
 
 std::optional<logic::PlantType> Hud::packetAt(sf::Vector2f pixel, const logic::World& world) const {

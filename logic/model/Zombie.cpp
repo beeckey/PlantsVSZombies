@@ -57,13 +57,13 @@ void Zombie::move(float distance) { //only called when vaulting to avoid 'slow j
 
 void Zombie::takeDamage(int damage) {
     if (dead) {return;}
-    Event eventArmourLost = makeEvent(EventType::ArmourLost);
-    Event eventDamaged = makeEvent(EventType::Damaged);
 
     if (armour == 0) {health -= damage;}
     else if (armour > damage){armour -= damage;}
     else if (armour == damage) {
         armour = 0; onArmourLost();
+        // TODO: make eventArmourLost HERE (Event eventArmourLost = makeEvent(EventType::ArmourLost);), after the armour changed
+        Event eventArmourLost = makeEvent(EventType::ArmourLost);
         eventArmourLost.value = health;
         notifyObservers(eventArmourLost);
     }
@@ -72,9 +72,13 @@ void Zombie::takeDamage(int damage) {
         armour = 0;
         health -= damage;
         onArmourLost();
+        // TODO: and HERE too (the same line), after the armour changed
+        Event eventArmourLost = makeEvent(EventType::ArmourLost);
         eventArmourLost.value = health;
         notifyObservers(eventArmourLost);
     }
+    // TODO: make eventDamaged HERE (Event eventDamaged = makeEvent(EventType::Damaged);), after the armour and health changed
+    Event eventDamaged = makeEvent(EventType::Damaged);
     eventDamaged.value = health;
     notifyObservers(eventDamaged);
     if (health <= 0){kill(DeathCause::Plant);}
@@ -105,9 +109,11 @@ int Zombie::getBiteInterval() const {
     return biteInterval;
 }
 
+// TODO: also event.armour = armour (so a view can show a dented cone, a torn newspaper, ...)
 Event Zombie::makeEvent(EventType eventType) const {
     Event event = EntityModel::makeEvent(eventType);
     event.lane = lane;
+    event.armour = armour;
     event.identifier = zombieName(type);
     return event;
 }

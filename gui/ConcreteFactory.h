@@ -29,6 +29,8 @@ public:
     [[nodiscard]] std::unique_ptr<logic::LawnMower> createLawnMower(int lane) override;
 
 private:
+    // TODO: member, BEFORE models: the stats (std::shared_ptr<const logic::Stats>): the views need the max armour (and later the max health)
+    std::shared_ptr<const logic::Stats> stats;
     logic::ModelFactory models;
     const TextureAtlas& atlas;
     ViewCallback onViewCreated;

@@ -100,7 +100,7 @@ void LevelState::render() {
     });
     for (const std::shared_ptr<EntityView>& view : views) { view->draw(context.window, camera); }
 
-    hud.draw(context.window, *world, input);
+    hud.draw(context.window, *world, input, context.score -> getScore());
 }
 
 } // namespace gui
