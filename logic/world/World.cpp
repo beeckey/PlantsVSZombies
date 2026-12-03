@@ -261,13 +261,16 @@ Plant* World::plantInFrontOf(const Zombie& zombie) {
     return nullptr;
 }
 
-void World::explode(Cell center, int radius) {
+    void World::explode(Cell center, int radius) {
+    // the area: from the left edge of the leftmost column to the right edge of the rightmost column
+    const float left  = -1.0f + static_cast<float>(center.column - radius) * CELL_WIDTH;
+    const float right = -1.0f + static_cast<float>(center.column + radius + 1) * CELL_WIDTH;
     for (const std::unique_ptr<Zombie>& zombie : zombies) {
-        std::optional<Cell> cell = Lawn::worldToCell(zombie -> getPosition());
-        if (cell and std::abs(cell -> row - center.row ) <= radius and
-            std::abs(cell -> column - center.column) <= radius and !zombie->isDead() ) {
+        const Rect hitbox = zombie -> getHitbox();
+        if (!zombie -> isDead() and std::abs(zombie -> getLane() - center.row) <= radius
+            and hitbox.right() > left and hitbox.left() < right) {   // the hitbox overlaps the area
             zombie -> kill(DeathCause::Explosion);
-        }
+            }
     }
 }
 

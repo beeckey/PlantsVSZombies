@@ -27,7 +27,7 @@ int ProjectileView::getLayer() const {
 std::string_view ProjectileView::clipFor(logic::ProjectileType type) {
     switch (type) {
         case logic::ProjectileType::Normal: return "projectile/pea";
-        case logic::ProjectileType::Frozen: return "projecitle/snowpea";
+        case logic::ProjectileType::Frozen: return "projectile/snowpea";
         case logic::ProjectileType::Fire:   return "projectile/firepea";
     }
     return "projectile/pea";

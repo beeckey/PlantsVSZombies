@@ -12,13 +12,11 @@
 
 namespace gui {
 
-// TODO: stats{std::move(stats)}, models{this->stats} (the member: the parameter is moved away)
 ConcreteFactory::ConcreteFactory(std::shared_ptr<const logic::Stats> stats, const TextureAtlas& atlas,
     ViewCallback onViewCreated) : stats{std::move(stats)}, models{this -> stats},
     atlas{atlas}, onViewCreated{std::move(onViewCreated)} {
 }
 
-// TODO: the PlantView also gets stats->plants.at(type).health
 std::unique_ptr<logic::Plant> ConcreteFactory::createPlant(logic::PlantType type, logic::Cell cell) {
     std::unique_ptr<logic::Plant> plant = models.makePlant(type, cell);
     auto view = std::make_shared<PlantView>(atlas, plant -> getPosition(), cell, type, stats->plants.at(type).health);
@@ -27,7 +25,6 @@ std::unique_ptr<logic::Plant> ConcreteFactory::createPlant(logic::PlantType type
     return plant;
 }
 
-// TODO: the ZombieView also gets stats->zombies.at(type).armour
 std::unique_ptr<logic::Zombie> ConcreteFactory::createZombie(logic::ZombieType type, int lane) {
     std::unique_ptr<logic::Zombie> zombie = models.makeZombie(type, lane);
     auto view = std::make_shared<ZombieView>(atlas, zombie->getPosition(), lane, type, stats->zombies.at(type).armour);

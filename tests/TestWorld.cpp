@@ -469,6 +469,28 @@ void testExplosion() {
     check(trace->count(EventType::Died) == 2, "a dead zombie doesn't die twice");
 }
 
+// A whole game: an armed Potato Mine blows up the zombie that walks into it. The zombie touches the mine
+// while its centre is still in the cell to the right of the mine (the hitboxes touch before the centres
+// are in the same cell), so the explosion has to reach it there too.
+void testPotatoMineKillsZombie() {
+    const Setup setup = makeSetup();
+    LevelConfig level = levelWith({wave(0, {spawn(logic::ZombieType::Basic, 2)})});
+    level.startingSun = 25;
+    level.availablePlants = {logic::PlantType::PotatoMine};
+    World world{setup.stats, level, setup.factory};
+    auto trace = std::make_shared<RecordingObserver>();
+    world.addObserverToAll(trace);
+
+    world.plant(logic::PlantType::PotatoMine, logic::Cell{2, 1});   // far left: armed long before the zombie is there
+    world.update();
+    for (int i = 0; i < 20000 && trace->count(EventType::Exploded) == 0; ++i) {
+        world.update();
+    }
+    check(trace->count(EventType::Exploded) == 1, "the mine exploded");
+    check(trace->count(EventType::Died) >= 1 && trace->first(EventType::Died).cause == logic::DeathCause::Explosion,
+          "and the zombie that walked into it died by the explosion");
+}
+
 // A triggered mower kills the zombie in its lane (cause LawnMower), not the one in another lane.
 void testMowerKillsZombie() {
     const Setup setup = makeSetup();
@@ -612,6 +634,7 @@ int main() {
         testPeaOtherLaneMisses();
         testZombieAhead();
         testExplosion();
+        testPotatoMineKillsZombie();
         testMowerKillsZombie();
         testNoSkySunWithIntervalZero();
         testSkySunTiming();

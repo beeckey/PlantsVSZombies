@@ -18,7 +18,6 @@ public:
     void render() override;
 
 private:
-    // TODO: members: won (bool) and whether the score entered the highscores (bool newHighscore)
     bool won = false;
     bool newHighscore = false;
 };

@@ -21,7 +21,6 @@ struct Event {
     int lane = -1;                        // which lane, -1 = not about a lane
     int column = -1;
     int entityId = -1;                    // which entity (the sun id), -1 = none
-    // TODO: field: the armour left (int armour = -1): every event of a zombie carries it (0 when it has none), -1 = not about armour
     DeathCause cause = DeathCause::Plant; // why it died (only for Died)
     int armour = -1; //armour left (zombies)
 };
